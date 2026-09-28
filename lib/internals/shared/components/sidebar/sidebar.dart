@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:slide_book/internals/shared/components/sidebar/all_courses_cell.dart';
 import 'package:slide_book/internals/shared/components/sidebar/course_item.dart';
 
 import '../../../course/stores/course_store.dart';
 import '../../state/sidebar_store.dart';
-import '../../theme/app_tokens.dart';
 import '../../theme/theme_mode_store.dart';
 import '../ds_buttons.dart';
 
