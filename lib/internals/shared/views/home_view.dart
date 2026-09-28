@@ -6,7 +6,7 @@ import 'package:slide_book/internals/course/views/course_grid_view.dart';
 import 'package:slide_book/internals/course/views/lesson_view.dart';
 import 'package:slide_book/internals/course/views/quiz_view.dart';
 import 'package:slide_book/internals/settings/views/settings_view.dart';
-import 'package:slide_book/internals/shared/components/sidebar.dart';
+import 'package:slide_book/internals/shared/components/sidebar/sidebar.dart';
 import 'package:slide_book/internals/shared/components/top_bar.dart';
 import 'package:slide_book/internals/shared/state/navigation_store.dart';
 import 'package:slide_book/internals/shared/theme/theme_mode_store.dart';
