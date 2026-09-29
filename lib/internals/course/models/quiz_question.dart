@@ -25,4 +25,26 @@ class QuizQuestion {
        options = options ?? [];
 
   bool get isMultipleChoice => type == QuestionType.multipleChoice;
+
+  factory QuizQuestion.fromJson(Map<String, dynamic> json) {
+    return QuizQuestion(
+      id: json['id'] as String,
+      type: QuestionType.values.byName(json['type'] as String),
+      text: json['text'] as String,
+      explanation: json['explanation'] as String,
+      options: List<String>.from(json['options'] as List),
+      correctOptionIndex: json['correctOptionIndex'] as int?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'type': type.name,
+      'text': text,
+      'explanation': explanation,
+      'options': options,
+      'correctOptionIndex': correctOptionIndex,
+    };
+  }
 }

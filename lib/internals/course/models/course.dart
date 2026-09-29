@@ -56,4 +56,30 @@ class Course {
     final parts = [code, instructor].whereType<String>();
     return parts.isEmpty ? null : parts.join(' · ');
   }
+
+  factory Course.fromJson(Map<String, dynamic> json) {
+    return Course(
+      json['id'] as String,
+      json['name'] as String,
+      DateTime.parse(json['createdAt'] as String),
+      DateTime.parse(json['updatedAt'] as String),
+      code: json['code'] as String?,
+      instructor: json['instructor'] as String?,
+      lessons: (json['lessons'] as List)
+          .map((l) => Lesson.fromJson(l as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
+      'code': code,
+      'instructor': instructor,
+      'lessons': lessons.map((l) => l.toJson()).toList(),
+    };
+  }
 }

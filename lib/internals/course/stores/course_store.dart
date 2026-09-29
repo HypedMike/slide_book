@@ -5,18 +5,51 @@ import '../models/lesson.dart';
 import '../models/quiz_question.dart';
 import '../models/resource.dart';
 import '../models/summary_block.dart';
+import '../repositories/course_repository.dart';
 
-/// The user's course catalogue. There is no persistence layer for courses
-/// yet, so this is seeded with representative data on first read — the
-/// same content the "Study Helper" design mock shipped with.
+/// The user's course catalogue, persisted to disk via [CourseRepository].
+///
+/// [courseRepositoryProvider] loads every course from the database once
+/// during app startup (see `main.dart`), so [build] can read the result
+/// synchronously here, the same way [LocalStorage] is read elsewhere. On
+/// first run, with nothing in the database yet, this seeds representative
+/// data — the same content the "Study Helper" design mock shipped with —
+/// and persists it.
 class CourseStore extends Notifier<List<Course>> {
+  CourseRepository get _repository => ref.read(courseRepositoryProvider);
+
   @override
-  List<Course> build() => _seedCourses();
+  List<Course> build() {
+    final stored = ref.watch(courseRepositoryProvider).courses;
+    if (stored.isNotEmpty) return stored;
 
-  void addCourse(Course course) => state = [...state, course];
+    final seeded = _seedCourses();
+    for (final course in seeded) {
+      _repository.saveCourse(course);
+    }
+    return seeded;
+  }
 
-  void removeCourse(String courseId) =>
-      state = state.where((c) => c.id != courseId).toList();
+  Future<void> addCourse(Course course) async {
+    await _repository.saveCourse(course);
+    state = [...state, course];
+  }
+
+  Future<void> removeCourse(String courseId) async {
+    await _repository.deleteCourse(courseId);
+    state = state.where((c) => c.id != courseId).toList();
+  }
+
+  /// Persists in-place changes made to a course already in [state] (e.g. a
+  /// new lesson, resource, summary or quiz) and refreshes the state list.
+  Future<void> saveCourse(Course course) async {
+    await _repository.saveCourse(course);
+    state = [
+      for (final c in state)
+        if (c.id != course.id) c,
+      course,
+    ];
+  }
 }
 
 final courseStoreProvider = NotifierProvider<CourseStore, List<Course>>(

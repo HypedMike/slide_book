@@ -41,4 +41,32 @@ class Lesson {
   /// summary/quiz can be generated and shown for this lesson.
   bool get hasReadyResource =>
       resources.any((r) => r.status == ResourceStatus.ready);
+
+  factory Lesson.fromJson(Map<String, dynamic> json) {
+    return Lesson(
+      json['id'] as String,
+      json['name'] as String,
+      DateTime.parse(json['date'] as String),
+      (json['resources'] as List)
+          .map((r) => Resource.fromJson(r as Map<String, dynamic>))
+          .toList(),
+      (json['summary'] as List)
+          .map((b) => SummaryBlock.fromJson(b as Map<String, dynamic>))
+          .toList(),
+      (json['quiz'] as List)
+          .map((q) => QuizQuestion.fromJson(q as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'date': date.toIso8601String(),
+      'resources': resources.map((r) => r.toJson()).toList(),
+      'summary': summary.map((b) => b.toJson()).toList(),
+      'quiz': quiz.map((q) => q.toJson()).toList(),
+    };
+  }
 }
