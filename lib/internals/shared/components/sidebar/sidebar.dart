@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:slide_book/internals/shared/components/sidebar/course_item.dart';
 
 import '../../../course/stores/course_store.dart';
+import '../../../course/components/new_course_dialog.dart';
 import '../../state/sidebar_store.dart';
 import '../../theme/theme_mode_store.dart';
 import '../ds_buttons.dart';
@@ -45,6 +46,10 @@ class Sidebar extends ConsumerWidget {
                 child: DSTextButton(
                   label: 'New course',
                   leadingIcon: Icons.add,
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const NewCourseDialog(),
+                  ),
                 ),
               ),
             ),

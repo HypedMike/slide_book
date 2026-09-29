@@ -12,6 +12,7 @@ import '../models/lesson.dart';
 import '../models/resource.dart';
 import '../models/summary_block.dart';
 import '../stores/course_store.dart';
+import '../stores/lesson_store.dart';
 
 enum _AiTab { summary, questions }
 
@@ -34,7 +35,8 @@ class _LessonViewState extends ConsumerState<LessonView> {
     final course = ref.watch(selectedCourseProvider);
     final lesson = ref.watch(selectedLessonProvider);
     if (course == null || lesson == null) return const SizedBox.shrink();
-    final lessonNumber = course.lessons.indexOf(lesson) + 1;
+    final lessonNumber =
+        ref.watch(lessonsForCourseProvider(course.id)).indexOf(lesson) + 1;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),

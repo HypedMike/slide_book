@@ -6,6 +6,9 @@ import 'summary_block.dart';
 
 class Lesson {
   String id;
+
+  /// Id of the [Course] this lesson belongs to.
+  String courseId;
   String name;
   DateTime date;
   List<Resource> resources;
@@ -18,6 +21,7 @@ class Lesson {
 
   Lesson(
     this.id,
+    this.courseId,
     this.name,
     this.date, [
     List<Resource>? resources,
@@ -27,9 +31,9 @@ class Lesson {
        summary = summary ?? [],
        quiz = quiz ?? [];
 
-  static Lesson create(String name, {DateTime? date}) {
+  static Lesson create(String courseId, String name, {DateTime? date}) {
     final lessonDate = date ?? DateTime.now();
-    return Lesson(const Uuid().v4(), name, lessonDate);
+    return Lesson(const Uuid().v4(), courseId, name, lessonDate);
   }
 
   void addResource(Resource resource) => resources.add(resource);
@@ -45,6 +49,7 @@ class Lesson {
   factory Lesson.fromJson(Map<String, dynamic> json) {
     return Lesson(
       json['id'] as String,
+      json['courseId'] as String,
       json['name'] as String,
       DateTime.parse(json['date'] as String),
       (json['resources'] as List)
@@ -62,6 +67,7 @@ class Lesson {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'courseId': courseId,
       'name': name,
       'date': date.toIso8601String(),
       'resources': resources.map((r) => r.toJson()).toList(),

@@ -1,7 +1,5 @@
 import 'package:uuid/uuid.dart';
 
-import 'lesson.dart';
-
 class Course {
   String id;
   String name;
@@ -14,7 +12,6 @@ class Course {
 
   DateTime createdAt;
   DateTime updatedAt;
-  List<Lesson> lessons;
 
   Course(
     this.id,
@@ -23,8 +20,7 @@ class Course {
     this.updatedAt, {
     this.code,
     this.instructor,
-    List<Lesson>? lessons,
-  }) : lessons = lessons ?? [];
+  });
 
   static Course create(
     String name, {
@@ -45,11 +41,6 @@ class Course {
     );
   }
 
-  void addLesson(Lesson lesson) => lessons.add(lesson);
-
-  void removeLesson(String lessonId) =>
-      lessons.removeWhere((lesson) => lesson.id == lessonId);
-
   /// `code · instructor`, or whichever of the two is set. `null` when
   /// neither is.
   String? get subtitle {
@@ -65,9 +56,6 @@ class Course {
       DateTime.parse(json['updatedAt'] as String),
       code: json['code'] as String?,
       instructor: json['instructor'] as String?,
-      lessons: (json['lessons'] as List)
-          .map((l) => Lesson.fromJson(l as Map<String, dynamic>))
-          .toList(),
     );
   }
 
@@ -79,7 +67,6 @@ class Course {
       'updatedAt': updatedAt.toIso8601String(),
       'code': code,
       'instructor': instructor,
-      'lessons': lessons.map((l) => l.toJson()).toList(),
     };
   }
 }

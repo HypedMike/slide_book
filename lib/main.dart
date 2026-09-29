@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:slide_book/router.dart';
 
 import 'internals/course/repositories/course_repository.dart';
+import 'internals/course/repositories/lesson_repository.dart';
 import 'internals/database/app_database.dart';
 import 'internals/database/indexed_db_database.dart';
 import 'internals/database/sqlite_database.dart';
@@ -17,17 +18,30 @@ Future<void> main() async {
 
   // SQLite has no web backend, so the browser build persists through
   // IndexedDB instead; every other platform uses real SQLite on disk.
+  //
+  // `version` must be bumped whenever a store/table is added, or existing
+  // installs (already at the old version) never run the create step for it.
   final AppDatabase database = kIsWeb
       ? await IndexedDbDatabase.open(
           'slide_book',
-          storeNames: [CourseRepository.table],
+          storeNames: [CourseRepository.table, LessonRepository.table],
+          version: 2,
         )
       : await SqliteDatabase.open(
-          version: 1,
-          onCreate: CourseRepository.createSchema,
+          version: 2,
+          onCreate: (db, version) async {
+            await CourseRepository.createSchema(db, version);
+            await LessonRepository.createSchema(db, version);
+          },
+          onUpgrade: (db, oldVersion, newVersion) async {
+            await CourseRepository.createSchema(db, newVersion);
+            await LessonRepository.createSchema(db, newVersion);
+          },
         );
   final courseRepository = CourseRepository(database);
+  final lessonRepository = LessonRepository(database);
   await courseRepository.load();
+  await lessonRepository.load();
 
   runApp(
     ProviderScope(
@@ -35,6 +49,7 @@ Future<void> main() async {
         localStorageProvider.overrideWithValue(localStorage),
         appDatabaseProvider.overrideWithValue(database),
         courseRepositoryProvider.overrideWithValue(courseRepository),
+        lessonRepositoryProvider.overrideWithValue(lessonRepository),
       ],
       child: const MyApp(),
     ),

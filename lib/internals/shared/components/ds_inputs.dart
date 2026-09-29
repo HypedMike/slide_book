@@ -32,7 +32,11 @@ class DSTextField extends ConsumerWidget {
       child: TextField(
         controller: controller,
         obscureText: obscure,
-        style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelNormal),
+        style: dsText(
+          weight: FontWeight.w500,
+          size: 14,
+          color: colors.labelNormal,
+        ),
         decoration: InputDecoration(
           isDense: true,
           hintText: hint,
@@ -137,7 +141,8 @@ class DSSelect extends ConsumerWidget {
               ),
               dropdownColor: colors.bgElevated,
               items: [
-                for (final o in options) DropdownMenuItem(value: o, child: Text(o)),
+                for (final o in options)
+                  DropdownMenuItem(value: o, child: Text(o)),
               ],
               onChanged: onChanged == null
                   ? null

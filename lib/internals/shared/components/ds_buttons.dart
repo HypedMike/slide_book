@@ -15,6 +15,7 @@ class DSButton extends ConsumerWidget {
     this.leadingIcon,
     this.size = DSButtonSize.medium,
     this.outlined = false,
+    this.color,
   });
 
   final String label;
@@ -23,14 +24,19 @@ class DSButton extends ConsumerWidget {
   final DSButtonSize size;
   final bool outlined;
 
+  /// Overrides the button's accent color (background when filled, border
+  /// and label when outlined). Defaults to [AppColors.primaryNormal].
+  final Color? color;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.watch(appColorsProvider);
+    final accent = color ?? colors.primaryNormal;
     final height = size == DSButtonSize.small ? 32.0 : 40.0;
     final textStyle = dsText(
       weight: FontWeight.w600,
       size: size == DSButtonSize.small ? 13 : 14,
-      color: outlined ? colors.labelNormal : Colors.white,
+      color: outlined ? (color ?? colors.labelNormal) : Colors.white,
     );
 
     return SizedBox(
@@ -42,8 +48,8 @@ class DSButton extends ConsumerWidget {
             : Icon(leadingIcon, size: 16, color: textStyle.color),
         label: Text(label, style: textStyle),
         style: ElevatedButton.styleFrom(
-          backgroundColor: outlined ? Colors.transparent : colors.primaryNormal,
-          foregroundColor: outlined ? colors.labelNormal : Colors.white,
+          backgroundColor: outlined ? Colors.transparent : accent,
+          foregroundColor: outlined ? (color ?? colors.labelNormal) : Colors.white,
           disabledBackgroundColor: colors.fillNormal,
           elevation: 0,
           padding: EdgeInsets.symmetric(
@@ -51,9 +57,7 @@ class DSButton extends ConsumerWidget {
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.r10),
-            side: outlined
-                ? BorderSide(color: colors.lineNormal)
-                : BorderSide.none,
+            side: BorderSide(color: outlined ? (color ?? colors.lineNormal) : Colors.transparent),
           ),
         ),
       ),

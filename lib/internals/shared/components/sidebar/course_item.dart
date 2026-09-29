@@ -5,9 +5,12 @@ import 'package:slide_book/internals/shared/components/sidebar/lesson_item.dart'
 import '../../../course/course_colors.dart';
 import '../../../course/models/course.dart';
 import '../../../course/stores/course_store.dart';
+import '../../../course/stores/lesson_store.dart';
 import '../../state/sidebar_store.dart';
 import '../../theme/app_tokens.dart';
 import '../../theme/theme_mode_store.dart';
+import '../confirm_delete_dialog.dart';
+import '../rename_dialog.dart';
 
 class CourseItem extends ConsumerWidget {
   const CourseItem({super.key, required this.course});
@@ -59,6 +62,7 @@ class CourseItem extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    _CourseOptionsButton(course: course),
                     Icon(
                       expanded
                           ? Icons.keyboard_arrow_down
@@ -77,15 +81,66 @@ class CourseItem extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final lesson in course.lessons)
-                    LessonItem(
-                      courseId: course.id,
-                      lesson: lesson,
-                      clickable: isActive,
-                    ),
+                  for (final lesson in ref.watch(lessonsForCourseProvider(course.id)))
+                    LessonItem(courseId: course.id, lesson: lesson),
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CourseOptionsButton extends ConsumerWidget {
+  const _CourseOptionsButton({required this.course});
+
+  final Course course;
+
+  Future<void> _rename(BuildContext context, WidgetRef ref) async {
+    final name = await showRenameDialog(
+      context,
+      title: 'Rename course',
+      initialName: course.name,
+    );
+    if (name == null) return;
+    course.name = name;
+    course.updatedAt = DateTime.now();
+    await ref.read(courseStoreProvider.notifier).saveCourse(course);
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showConfirmDeleteDialog(
+      context,
+      title: 'Delete course',
+      message:
+          'This deletes "${course.name}" and all of its lessons. '
+          'This can\'t be undone.',
+    );
+    if (!confirmed) return;
+    await ref.read(courseStoreProvider.notifier).removeCourse(course.id);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(appColorsProvider);
+    return SizedBox(
+      width: 22,
+      height: 22,
+      child: PopupMenuButton<String>(
+        padding: EdgeInsets.zero,
+        icon: Icon(Icons.more_vert, size: 15, color: colors.labelAssistive),
+        color: colors.bgElevated,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.r10),
+        ),
+        onSelected: (value) {
+          if (value == 'rename') _rename(context, ref);
+          if (value == 'delete') _delete(context, ref);
+        },
+        itemBuilder: (context) => const [
+          PopupMenuItem(value: 'rename', child: Text('Rename')),
+          PopupMenuItem(value: 'delete', child: Text('Delete')),
         ],
       ),
     );
