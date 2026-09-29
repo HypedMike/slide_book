@@ -52,7 +52,7 @@ class DSTextField extends ConsumerWidget {
           suffixIcon: trailing,
           filled: true,
           fillColor: colors.bgNormal,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadius.r10),
             borderSide: BorderSide(color: colors.lineNormal),

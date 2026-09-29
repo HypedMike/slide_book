@@ -20,6 +20,8 @@ class ExpandedCourseStore extends Notifier<String?> {
 
   void toggle(String courseId) =>
       state = state == courseId ? null : courseId;
+
+  void expand(String courseId) => state = courseId;
 }
 
 final expandedCourseStoreProvider =

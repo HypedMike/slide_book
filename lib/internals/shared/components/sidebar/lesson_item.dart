@@ -11,11 +11,7 @@ import '../confirm_delete_dialog.dart';
 import '../rename_dialog.dart';
 
 class LessonItem extends ConsumerWidget {
-  const LessonItem({
-    super.key,
-    required this.courseId,
-    required this.lesson,
-  });
+  const LessonItem({super.key, required this.courseId, required this.lesson});
 
   final String courseId;
   final Lesson lesson;
@@ -23,26 +19,22 @@ class LessonItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.watch(appColorsProvider);
-    final canOpen = lesson.hasReadyResource;
     final isCurrent =
-        canOpen &&
         ref.watch(navigationStoreProvider) == AppScreen.lesson &&
         ref.watch(selectedLessonStoreProvider) == lesson.id;
+
+    void onLessonTap() {
+      ref.read(selectedCourseStoreProvider.notifier).select(courseId);
+      ref.read(selectedLessonStoreProvider.notifier).select(lesson.id);
+      ref.read(navigationStoreProvider.notifier).goLesson();
+    }
 
     return Material(
       color: isCurrent ? colors.fillNormal : Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.r6),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.r6),
-        onTap: canOpen
-            ? () {
-                ref.read(selectedCourseStoreProvider.notifier).select(courseId);
-                ref
-                    .read(selectedLessonStoreProvider.notifier)
-                    .select(lesson.id);
-                ref.read(navigationStoreProvider.notifier).goLesson();
-              }
-            : null,
+        onTap: onLessonTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
           child: Row(

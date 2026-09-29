@@ -4,6 +4,7 @@ import 'package:slide_book/internals/shared/components/sidebar/lesson_item.dart'
 
 import '../../../course/course_colors.dart';
 import '../../../course/models/course.dart';
+import '../../../course/models/lesson.dart';
 import '../../../course/stores/course_store.dart';
 import '../../../course/stores/lesson_store.dart';
 import '../../state/sidebar_store.dart';
@@ -109,6 +110,21 @@ class _CourseOptionsButton extends ConsumerWidget {
     await ref.read(courseStoreProvider.notifier).saveCourse(course);
   }
 
+  Future<void> _addLesson(BuildContext context, WidgetRef ref) async {
+    final name = await showRenameDialog(
+      context,
+      title: 'New lesson',
+      initialName: '',
+    );
+    if (name == null) return;
+    await ref
+        .read(lessonStoreProvider.notifier)
+        .addLesson(Lesson.create(course.id, name));
+    course.updatedAt = DateTime.now();
+    await ref.read(courseStoreProvider.notifier).saveCourse(course);
+    ref.read(expandedCourseStoreProvider.notifier).expand(course.id);
+  }
+
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final confirmed = await showConfirmDeleteDialog(
       context,
@@ -135,10 +151,12 @@ class _CourseOptionsButton extends ConsumerWidget {
           borderRadius: BorderRadius.circular(AppRadius.r10),
         ),
         onSelected: (value) {
+          if (value == 'add_lesson') _addLesson(context, ref);
           if (value == 'rename') _rename(context, ref);
           if (value == 'delete') _delete(context, ref);
         },
         itemBuilder: (context) => const [
+          PopupMenuItem(value: 'add_lesson', child: Text('New lesson')),
           PopupMenuItem(value: 'rename', child: Text('Rename')),
           PopupMenuItem(value: 'delete', child: Text('Delete')),
         ],
