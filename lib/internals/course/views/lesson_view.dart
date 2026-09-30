@@ -12,6 +12,7 @@ import '../date_format.dart';
 import '../models/lesson.dart';
 import '../models/resource.dart';
 import '../stores/course_store.dart';
+import '../stores/lesson_store.dart';
 
 /// The lesson workspace: uploaded resources, AI summary/questions, and a
 /// PDF preview — `isLesson` in the design.
