@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:printing/printing.dart';
 
 import '../../shared/components/ds_buttons.dart';
 import '../../shared/components/ds_misc.dart';
@@ -18,6 +21,8 @@ import '../stores/resources_directory_store.dart';
 
 enum _AiTab { summary, questions }
 
+enum _DetailTab { resource, ai }
+
 /// The lesson workspace: uploaded resources, AI summary/questions, and a
 /// PDF preview — `isLesson` in the design.
 class LessonView extends ConsumerStatefulWidget {
@@ -30,6 +35,8 @@ class LessonView extends ConsumerStatefulWidget {
 class _LessonViewState extends ConsumerState<LessonView> {
   _AiTab _tab = _AiTab.summary;
   final Set<String> _revealed = {};
+  String? _selectedResourceId;
+  _DetailTab _detailTab = _DetailTab.resource;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +46,7 @@ class _LessonViewState extends ConsumerState<LessonView> {
     if (course == null || lesson == null) return const SizedBox.shrink();
     final lessonNumber =
         ref.watch(lessonsForCourseProvider(course.id)).indexOf(lesson) + 1;
+    final selectedResource = _findResource(lesson, _selectedResourceId);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
@@ -92,7 +100,11 @@ class _LessonViewState extends ConsumerState<LessonView> {
                   return SingleChildScrollView(
                     child: Column(
                       children: [
-                        _ResourcesPanel(lesson: lesson),
+                        _ResourcesPanel(
+                          lesson: lesson,
+                          selectedResourceId: _selectedResourceId,
+                          onSelectResource: _selectResource,
+                        ),
                         const SizedBox(height: 18),
                         SizedBox(
                           height: 420,
@@ -105,7 +117,11 @@ class _LessonViewState extends ConsumerState<LessonView> {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        const _PdfPreviewPanel(),
+                        _ResourceDetailPanel(
+                          resource: selectedResource,
+                          tab: _detailTab,
+                          onTab: _setDetailTab,
+                        ),
                       ],
                     ),
                   );
@@ -113,7 +129,14 @@ class _LessonViewState extends ConsumerState<LessonView> {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(width: 300, child: _ResourcesPanel(lesson: lesson)),
+                    SizedBox(
+                      width: 300,
+                      child: _ResourcesPanel(
+                        lesson: lesson,
+                        selectedResourceId: _selectedResourceId,
+                        onSelectResource: _selectResource,
+                      ),
+                    ),
                     const SizedBox(width: 18),
                     Expanded(
                       child: Container(
@@ -134,7 +157,14 @@ class _LessonViewState extends ConsumerState<LessonView> {
                       ),
                     ),
                     const SizedBox(width: 18),
-                    const SizedBox(width: 260, child: _PdfPreviewPanel()),
+                    SizedBox(
+                      width: 260,
+                      child: _ResourceDetailPanel(
+                        resource: selectedResource,
+                        tab: _detailTab,
+                        onTab: _setDetailTab,
+                      ),
+                    ),
                   ],
                 );
               },
@@ -150,12 +180,33 @@ class _LessonViewState extends ConsumerState<LessonView> {
   void _toggleReveal(String id) => setState(() {
         if (!_revealed.add(id)) _revealed.remove(id);
       });
+
+  void _selectResource(String id) => setState(() {
+        _selectedResourceId = id;
+        _detailTab = _DetailTab.resource;
+      });
+
+  void _setDetailTab(_DetailTab tab) => setState(() => _detailTab = tab);
+
+  Resource? _findResource(Lesson lesson, String? id) {
+    if (id == null) return null;
+    for (final resource in lesson.resources) {
+      if (resource.id == id) return resource;
+    }
+    return null;
+  }
 }
 
 class _ResourcesPanel extends ConsumerStatefulWidget {
-  const _ResourcesPanel({required this.lesson});
+  const _ResourcesPanel({
+    required this.lesson,
+    required this.selectedResourceId,
+    required this.onSelectResource,
+  });
 
   final Lesson lesson;
+  final String? selectedResourceId;
+  final ValueChanged<String> onSelectResource;
 
   @override
   ConsumerState<_ResourcesPanel> createState() => _ResourcesPanelState();
@@ -238,7 +289,14 @@ class _ResourcesPanelState extends ConsumerState<_ResourcesPanel> {
             child: ListView.separated(
               itemCount: lesson.resources.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, i) => _ResourceCard(resource: lesson.resources[i]),
+              itemBuilder: (context, i) {
+                final resource = lesson.resources[i];
+                return _ResourceCard(
+                  resource: resource,
+                  selected: resource.id == widget.selectedResourceId,
+                  onTap: () => widget.onSelectResource(resource.id),
+                );
+              },
             ),
           ),
       ],
@@ -247,9 +305,11 @@ class _ResourcesPanelState extends ConsumerState<_ResourcesPanel> {
 }
 
 class _ResourceCard extends ConsumerWidget {
-  const _ResourceCard({required this.resource});
+  const _ResourceCard({required this.resource, this.selected = false, this.onTap});
 
   final Resource resource;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -260,51 +320,59 @@ class _ResourceCard extends ConsumerWidget {
       ResourceStatus.error => ('Couldn’t process this file', colors.statusNegative),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.lineNeutral),
+    return Material(
+      color: selected ? colors.fillNormal : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.r10),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.r10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(
-              resource.type == ResourceType.link ? Icons.link : Icons.description_outlined,
-              size: 18,
-              color: colors.labelAlternative,
-            ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border.all(color: selected ? colors.primaryNormal : colors.lineNeutral),
+            borderRadius: BorderRadius.circular(AppRadius.r10),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  resource.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: dsText(weight: FontWeight.w600, size: 13, color: colors.labelStrong),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(
+                  resource.type == ResourceType.link ? Icons.link : Icons.description_outlined,
+                  size: 18,
+                  color: colors.labelAlternative,
                 ),
-                const SizedBox(height: 4),
-                Row(
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (resource.status == ResourceStatus.processing) ...[
-                      const DSLoading(size: 13),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(label, style: dsText(weight: FontWeight.w600, size: 12, color: color)),
-                    if (resource.status == ResourceStatus.error) ...[
-                      const SizedBox(width: 6),
-                      const DSTextButton(label: 'Retry', small: true),
-                    ],
+                    Text(
+                      resource.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: dsText(weight: FontWeight.w600, size: 13, color: colors.labelStrong),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        if (resource.status == ResourceStatus.processing) ...[
+                          const DSLoading(size: 13),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(label, style: dsText(weight: FontWeight.w600, size: 12, color: color)),
+                        if (resource.status == ResourceStatus.error) ...[
+                          const SizedBox(width: 6),
+                          const DSTextButton(label: 'Retry', small: true),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -547,56 +615,154 @@ class _QuestionsTab extends StatelessWidget {
   }
 }
 
-class _PdfPreviewPanel extends ConsumerWidget {
-  const _PdfPreviewPanel();
+/// The right-hand panel opened by tapping a resource: one tab shows the
+/// resource itself (PDF/image/link), the other will show the AI's
+/// elaboration on it once that pipeline exists.
+class _ResourceDetailPanel extends ConsumerWidget {
+  const _ResourceDetailPanel({
+    required this.resource,
+    required this.tab,
+    required this.onTab,
+  });
+
+  final Resource? resource;
+  final _DetailTab tab;
+  final ValueChanged<_DetailTab> onTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.watch(appColorsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Preview',
-          style: dsText(weight: FontWeight.w600, size: 13, color: colors.labelStrong),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colors.fillAlternative,
-              borderRadius: BorderRadius.circular(AppRadius.r12),
-            ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-              decoration: BoxDecoration(
-                color: colors.bgNormal,
-                borderRadius: BorderRadius.circular(AppRadius.r8),
-                boxShadow: AppShadows.field,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  DSSkeleton(widthFraction: 0.75),
-                  SizedBox(height: 8),
-                  DSSkeleton(),
-                  SizedBox(height: 8),
-                  DSSkeleton(widthFraction: 0.9),
-                  SizedBox(height: 16),
-                  DSSkeleton(widthFraction: 0.5),
-                  SizedBox(height: 8),
-                  DSSkeleton(),
-                  SizedBox(height: 8),
-                  DSSkeleton(),
-                  SizedBox(height: 8),
-                  DSSkeleton(widthFraction: 0.8),
-                ],
+    final resource = this.resource;
+
+    if (resource == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Preview',
+            style: dsText(weight: FontWeight.w600, size: 13, color: colors.labelStrong),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Center(
+              child: Text(
+                'Select a resource to preview it here.',
+                textAlign: TextAlign.center,
+                style: dsText(weight: FontWeight.w500, size: 13, color: colors.labelAssistive),
               ),
             ),
           ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DSTabBar<_DetailTab>(
+          items: const [(_DetailTab.resource, 'Resource'), (_DetailTab.ai, 'AI')],
+          value: tab,
+          onChanged: onTab,
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: tab == _DetailTab.resource
+              ? _ResourcePreview(resource: resource)
+              : Center(
+                  child: Text(
+                    'AI elaboration for this resource isn’t available yet.',
+                    textAlign: TextAlign.center,
+                    style: dsText(weight: FontWeight.w500, size: 13, color: colors.labelAssistive),
+                  ),
+                ),
         ),
       ],
+    );
+  }
+}
+
+/// Renders the file (or link) behind a [Resource]. PDFs/images are read
+/// back from [resourceFileStorageProvider] lazily and cached per resource.
+class _ResourcePreview extends ConsumerStatefulWidget {
+  const _ResourcePreview({required this.resource});
+
+  final Resource resource;
+
+  @override
+  ConsumerState<_ResourcePreview> createState() => _ResourcePreviewState();
+}
+
+class _ResourcePreviewState extends ConsumerState<_ResourcePreview> {
+  Future<Uint8List?>? _bytesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBytes();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ResourcePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resource.id != widget.resource.id) {
+      setState(_loadBytes);
+    }
+  }
+
+  void _loadBytes() {
+    if (widget.resource.type == ResourceType.link) return;
+    _bytesFuture = ref.read(resourceFileStorageProvider)?.readFile(widget.resource);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ref.watch(appColorsProvider);
+    final resource = widget.resource;
+
+    if (resource.type == ResourceType.link) {
+      return SelectableText(
+        resource.source,
+        style: dsText(weight: FontWeight.w500, size: 13, color: colors.labelNormal),
+      );
+    }
+
+    final bytesFuture = _bytesFuture;
+    if (bytesFuture == null) {
+      return Text(
+        'Resource storage isn’t available.',
+        style: dsText(weight: FontWeight.w500, size: 13, color: colors.labelAssistive),
+      );
+    }
+
+    return FutureBuilder<Uint8List?>(
+      future: bytesFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: DSLoading());
+        }
+        final bytes = snapshot.data;
+        if (bytes == null) {
+          return Text(
+            'This file couldn’t be found.',
+            style: dsText(weight: FontWeight.w500, size: 13, color: colors.labelAssistive),
+          );
+        }
+        if (resource.type == ResourceType.image) {
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.r8),
+            child: Image.memory(bytes, fit: BoxFit.contain),
+          );
+        }
+        return PdfPreview(
+          build: (format) async => bytes,
+          allowPrinting: false,
+          allowSharing: false,
+          canChangePageFormat: false,
+          canChangeOrientation: false,
+          canDebug: false,
+          useActions: false,
+        );
+      },
     );
   }
 }
