@@ -5,6 +5,7 @@ import '../../ai/providers/ai_provider.dart';
 import '../../shared/components/ds_buttons.dart';
 import '../../shared/components/ds_inputs.dart';
 import '../../shared/components/ds_misc.dart';
+import '../../shared/components/ds_section_label.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
 
@@ -47,7 +48,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
               style: dsText(weight: FontWeight.w700, size: 24, height: 1.3, color: colors.labelStrong),
             ),
             const SizedBox(height: 24),
-            _SectionLabel('AI'),
+            DSSectionLabel('AI'),
             const SizedBox(height: 12),
             DSSelect(
               label: 'Provider',
@@ -72,7 +73,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
             const SizedBox(height: 24),
             const DSDivider(),
             const SizedBox(height: 20),
-            _SectionLabel('Generation'),
+            DSSectionLabel('Generation'),
             const SizedBox(height: 12),
             DSSelect(
               label: 'Output language',
@@ -90,7 +91,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
             const SizedBox(height: 24),
             const DSDivider(),
             const SizedBox(height: 20),
-            _SectionLabel('Appearance'),
+            DSSectionLabel('Appearance'),
             const SizedBox(height: 12),
             SizedBox(
               width: 260,
@@ -108,21 +109,6 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SectionLabel extends ConsumerWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(appColorsProvider);
-    return Text(
-      text,
-      style: dsText(weight: FontWeight.w600, size: 15, height: 1.3, color: colors.labelStrong),
     );
   }
 }
