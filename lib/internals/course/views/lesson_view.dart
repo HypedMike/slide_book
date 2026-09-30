@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
-import '../components/ai_panel.dart';
-import '../components/resource_detail_panel.dart';
+import '../components/resource_workspace_panel.dart';
 import '../components/resources_panel.dart';
 import '../date_format.dart';
 import '../models/lesson.dart';
@@ -13,7 +12,7 @@ import '../stores/course_store.dart';
 import '../stores/lesson_store.dart';
 
 /// The lesson workspace: uploaded resources, the AI lesson (summary and
-/// exercises) on the selected one, and its preview — `isLesson` in the
+/// exercises) and preview of the selected one — `isLesson` in the
 /// design.
 class LessonView extends ConsumerStatefulWidget {
   const LessonView({super.key});
@@ -23,7 +22,7 @@ class LessonView extends ConsumerStatefulWidget {
 }
 
 class _LessonViewState extends ConsumerState<LessonView> {
-  AiTab _tab = AiTab.summary;
+  ResourceTab _tab = ResourceTab.summary;
   String? _selectedResourceId;
 
   @override
@@ -52,7 +51,11 @@ class _LessonViewState extends ConsumerState<LessonView> {
                   children: [
                     Text(
                       '${course.name} · Lesson $lessonNumber',
-                      style: dsText(weight: FontWeight.w600, size: 12.5, color: colors.labelAlternative),
+                      style: dsText(
+                        weight: FontWeight.w600,
+                        size: 12.5,
+                        color: colors.labelAlternative,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -68,7 +71,11 @@ class _LessonViewState extends ConsumerState<LessonView> {
                     const SizedBox(height: 4),
                     Text(
                       formatLongDate(lesson.date),
-                      style: dsText(weight: FontWeight.w500, size: 13, color: colors.labelAssistive),
+                      style: dsText(
+                        weight: FontWeight.w500,
+                        size: 13,
+                        color: colors.labelAssistive,
+                      ),
                     ),
                   ],
                 ),
@@ -91,15 +98,13 @@ class _LessonViewState extends ConsumerState<LessonView> {
                         const SizedBox(height: 18),
                         SizedBox(
                           height: 520,
-                          child: AiPanel(
+                          child: ResourceWorkspacePanel(
                             lesson: lesson,
                             resource: selectedResource,
                             tab: _tab,
                             onTab: _setTab,
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        ResourceDetailPanel(resource: selectedResource),
                       ],
                     ),
                   );
@@ -118,25 +123,19 @@ class _LessonViewState extends ConsumerState<LessonView> {
                     const SizedBox(width: 18),
                     Expanded(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        padding: const EdgeInsets.only(left: 18),
                         decoration: BoxDecoration(
                           border: Border(
                             left: BorderSide(color: colors.lineNeutral),
-                            right: BorderSide(color: colors.lineNeutral),
                           ),
                         ),
-                        child: AiPanel(
+                        child: ResourceWorkspacePanel(
                           lesson: lesson,
                           resource: selectedResource,
                           tab: _tab,
                           onTab: _setTab,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 18),
-                    SizedBox(
-                      width: 260,
-                      child: ResourceDetailPanel(resource: selectedResource),
                     ),
                   ],
                 );
@@ -148,7 +147,7 @@ class _LessonViewState extends ConsumerState<LessonView> {
     );
   }
 
-  void _setTab(AiTab tab) => setState(() => _tab = tab);
+  void _setTab(ResourceTab tab) => setState(() => _tab = tab);
 
   void _selectResource(String id) => setState(() => _selectedResourceId = id);
 

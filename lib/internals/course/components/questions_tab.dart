@@ -6,7 +6,7 @@ import '../../shared/theme/app_tokens.dart';
 import '../elaboration_html.dart';
 import '../models/resource.dart';
 
-/// The Questions tab in `AiPanel`: the interactive exercises of the
+/// The Questions tab in [ResourceWorkspacePanel]: the interactive exercises of the
 /// selected resource's lesson, grouped by section, or an empty-state
 /// message.
 class QuestionsTab extends StatelessWidget {
@@ -23,7 +23,11 @@ class QuestionsTab extends StatelessWidget {
         resource.status == ResourceStatus.processing
             ? 'Exercises will appear here as sections are written.'
             : 'No exercises for this resource yet.',
-        style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelAssistive),
+        style: dsText(
+          weight: FontWeight.w500,
+          size: 14,
+          color: colors.labelAssistive,
+        ),
       );
     }
     return DSHtmlView(html: ElaborationHtml.exercises(elaboration, colors));

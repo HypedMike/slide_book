@@ -10,15 +10,16 @@ import '../stores/elaboration_store.dart';
 import 'elaboration_continue_banner.dart';
 import 'elaboration_progress_bar.dart';
 import 'questions_tab.dart';
+import 'resource_preview.dart';
 import 'summary_tab.dart';
 
-enum AiTab { summary, questions }
+enum ResourceTab { summary, questions, preview }
 
-/// Tabbed AI summary/questions panel for the selected resource of a
-/// lesson, with the progress (and Stop/Continue controls) of its
-/// elaboration.
-class AiPanel extends ConsumerWidget {
-  const AiPanel({
+/// Tabbed panel for the selected resource of a lesson: the AI summary and
+/// questions, plus the resource's own preview, with the progress (and
+/// Stop/Continue controls) of its elaboration.
+class ResourceWorkspacePanel extends ConsumerWidget {
+  const ResourceWorkspacePanel({
     super.key,
     required this.lesson,
     required this.resource,
@@ -30,8 +31,8 @@ class AiPanel extends ConsumerWidget {
 
   /// The selected resource, `null` when none is.
   final Resource? resource;
-  final AiTab tab;
-  final ValueChanged<AiTab> onTab;
+  final ResourceTab tab;
+  final ValueChanged<ResourceTab> onTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,18 +40,26 @@ class AiPanel extends ConsumerWidget {
     final resource = this.resource;
     final progress = resource == null
         ? null
-        : ref.watch(elaborationStoreProvider.select((runs) => runs[resource.id]));
+        : ref.watch(
+            elaborationStoreProvider.select((runs) => runs[resource.id]),
+          );
     final store = ref.read(elaborationStoreProvider.notifier);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DSTabBar<AiTab>(
-          items: const [(AiTab.summary, 'Summary'), (AiTab.questions, 'Questions')],
+        DSTabBar<ResourceTab>(
+          items: const [
+            (ResourceTab.summary, 'Summary'),
+            (ResourceTab.questions, 'Questions'),
+            (ResourceTab.preview, 'Preview'),
+          ],
           value: tab,
           onChanged: onTab,
         ),
-        if (progress != null) ...[
+        if (tab == ResourceTab.preview) ...[
+          // The preview is the resource itself, not its elaboration.
+        ] else if (progress != null) ...[
           const SizedBox(height: 12),
           ElaborationProgressBar(
             progress: progress,
@@ -69,12 +78,26 @@ class AiPanel extends ConsumerWidget {
               ? Text(
                   lesson.resources.isEmpty
                       ? 'Upload a resource to generate a lesson from it.'
+                      : tab == ResourceTab.preview
+                      ? 'Select a resource to preview it here.'
                       : 'Select a resource to see its lesson.',
-                  style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelAssistive),
+                  style: dsText(
+                    weight: FontWeight.w500,
+                    size: 14,
+                    color: colors.labelAssistive,
+                  ),
                 )
-              : tab == AiTab.summary
-              ? SummaryTab(resource: resource, colors: colors)
-              : QuestionsTab(resource: resource, colors: colors),
+              : switch (tab) {
+                  ResourceTab.summary => SummaryTab(
+                    resource: resource,
+                    colors: colors,
+                  ),
+                  ResourceTab.questions => QuestionsTab(
+                    resource: resource,
+                    colors: colors,
+                  ),
+                  ResourceTab.preview => ResourcePreview(resource: resource),
+                },
         ),
       ],
     );

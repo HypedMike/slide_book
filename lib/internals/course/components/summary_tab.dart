@@ -6,7 +6,7 @@ import '../../shared/theme/app_tokens.dart';
 import '../elaboration_html.dart';
 import '../models/resource.dart';
 
-/// The Summary tab in [AiPanel]: the selected resource's lesson (sections,
+/// The Summary tab in [ResourceWorkspacePanel]: the selected resource's lesson (sections,
 /// explanations and visualizations), or an empty-state message.
 class SummaryTab extends StatelessWidget {
   const SummaryTab({super.key, required this.resource, required this.colors});
@@ -22,7 +22,11 @@ class SummaryTab extends StatelessWidget {
         resource.status == ResourceStatus.processing
             ? 'Planning the lesson…'
             : 'No lesson for this resource yet.',
-        style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelAssistive),
+        style: dsText(
+          weight: FontWeight.w500,
+          size: 14,
+          color: colors.labelAssistive,
+        ),
       );
     }
     return DSHtmlView(html: ElaborationHtml.summary(elaboration, colors));
