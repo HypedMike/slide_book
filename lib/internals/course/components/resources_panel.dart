@@ -46,15 +46,14 @@ class _ResourcesPanelState extends ConsumerState<ResourcesPanel> {
         if (storage == null) return;
       }
 
-      final picked = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: _allowedExtensions,
-        withData: true,
       );
-      final file = picked?.files.isEmpty ?? true ? null : picked!.files.first;
-      if (file == null || file.bytes == null) return;
+      if (file == null) return;
 
-      final resource = await storage.saveFile(widget.lesson.id, file.name, file.bytes!);
+      final bytes = await file.readAsBytes();
+      final resource = await storage.saveFile(widget.lesson.id, file.name, bytes);
       resource.status = ResourceStatus.ready;
       widget.lesson.addResource(resource);
       await ref.read(lessonStoreProvider.notifier).saveLesson(widget.lesson);
