@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slide_book/internals/course/models/course.dart';
+import 'package:slide_book/internals/course/models/elaboration_block.dart';
 import 'package:slide_book/internals/course/models/lesson.dart';
-import 'package:slide_book/internals/course/models/quiz_question.dart';
 import 'package:slide_book/internals/course/models/resource.dart';
-import 'package:slide_book/internals/course/models/summary_block.dart';
+import 'package:slide_book/internals/course/models/resource_elaboration.dart';
 import 'package:slide_book/internals/course/repositories/course_repository.dart';
 import 'package:slide_book/internals/course/repositories/lesson_repository.dart';
 import 'package:slide_book/internals/database/sqlite_database.dart';
@@ -73,16 +73,27 @@ void main() {
       'c1',
       'Lexing',
       DateTime(2026, 1, 3),
-      [Resource('r1', 'notes.pdf', ResourceType.pdf, '/tmp/notes.pdf')],
-      [const SummaryHeading('Intro'), const SummaryTerms(['Token'])],
       [
-        QuizQuestion(
-          id: 'q1',
-          type: QuestionType.multipleChoice,
-          text: 'What is a token?',
-          explanation: 'A lexical unit.',
-          options: const ['A', 'B'],
-          correctOptionIndex: 0,
+        Resource(
+          'r1',
+          'notes.pdf',
+          ResourceType.pdf,
+          '/tmp/notes.pdf',
+          elaboration: ResourceElaboration(
+            language: 'English',
+            sections: [
+              ElaborationSection(
+                title: 'Tokens',
+                brief: 'What a token is.',
+                blocks: const [
+                  MarkdownBlock('A **token** is a lexical unit.'),
+                  VisualizationBlock(title: 'Lexer', html: '<div>viz</div>'),
+                  ExerciseBlock(title: 'Split it', html: '<div>ex</div>'),
+                ],
+              ),
+              ElaborationSection(title: 'Regexes', brief: 'Later.'),
+            ],
+          ),
         ),
       ],
     );
@@ -96,9 +107,13 @@ void main() {
     final loadedLesson = loaded.single;
     expect(loadedLesson.id, 'l1');
     expect(loadedLesson.courseId, 'c1');
-    expect(loadedLesson.resources.single.name, 'notes.pdf');
-    expect(loadedLesson.summary, hasLength(2));
-    expect(loadedLesson.quiz.single.text, 'What is a token?');
+    final loadedResource = loadedLesson.resources.single;
+    expect(loadedResource.name, 'notes.pdf');
+    final elaboration = loadedResource.elaboration!;
+    expect(elaboration.language, 'English');
+    expect(elaboration.sections.first.blocks, hasLength(3));
+    expect(elaboration.sections.first.blocks![2], isA<ExerciseBlock>());
+    expect(elaboration.sections.last.isGenerated, isFalse);
 
     await freshRepo.deleteLesson('l1');
     final afterDelete = await freshRepo.load();

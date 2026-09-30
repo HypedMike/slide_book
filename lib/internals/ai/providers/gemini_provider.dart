@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/ai_cancellation.dart';
 import '../models/ai_message.dart';
 import 'ai_provider.dart';
 
@@ -27,6 +28,8 @@ class GeminiProvider implements AiChatProvider {
   Future<String> sendMessage(
     List<AiMessage> messages, {
     String? systemPrompt,
+    bool jsonOutput = false,
+    AiCancellation? cancellation,
   }) async {
     final system = [
       ?systemPrompt,
@@ -34,8 +37,10 @@ class GeminiProvider implements AiChatProvider {
     ].join('\n\n');
     final turns = messages.where((m) => m.role != AiRole.system);
 
-    final response = await _client.post(
+    final response = await postCancellable(
+      _client,
       Uri.parse('$_baseUrl/$model:generateContent?key=$apiKey'),
+      cancellation: cancellation,
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         if (system.isNotEmpty)
@@ -44,11 +49,20 @@ class GeminiProvider implements AiChatProvider {
               {'text': system},
             ],
           },
+        if (jsonOutput)
+          'generationConfig': {'responseMimeType': 'application/json'},
         'contents': turns
             .map(
               (m) => {
                 'role': m.role == AiRole.assistant ? 'model' : 'user',
                 'parts': [
+                  for (final a in m.attachments)
+                    {
+                      'inline_data': {
+                        'mime_type': a.mimeType,
+                        'data': base64Encode(a.bytes),
+                      },
+                    },
                   {'text': m.content},
                 ],
               },
@@ -65,13 +79,17 @@ class GeminiProvider implements AiChatProvider {
       );
     }
 
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    final json = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     final candidates = json['candidates'] as List<dynamic>?;
     if (candidates == null || candidates.isEmpty) {
       throw AiProviderException(id, 'No candidates returned: ${response.body}');
     }
 
-    final content = (candidates.first as Map<String, dynamic>)['content'] as Map<String, dynamic>;
+    final candidate = candidates.first as Map<String, dynamic>;
+    if (candidate['finishReason'] == 'MAX_TOKENS') {
+      throw AiProviderException(id, 'The reply was cut off by the token limit');
+    }
+    final content = candidate['content'] as Map<String, dynamic>;
     final parts = content['parts'] as List<dynamic>;
     return parts
         .whereType<Map<String, dynamic>>()

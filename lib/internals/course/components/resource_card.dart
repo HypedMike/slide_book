@@ -9,19 +9,29 @@ import '../models/resource.dart';
 
 /// A single resource row in the lesson's resources list.
 class ResourceCard extends ConsumerWidget {
-  const ResourceCard({super.key, required this.resource, this.selected = false, this.onTap});
+  const ResourceCard({
+    super.key,
+    required this.resource,
+    this.selected = false,
+    this.onTap,
+    this.onContinue,
+  });
 
   final Resource resource;
   final bool selected;
   final VoidCallback? onTap;
+
+  /// Resumes a stopped or failed elaboration.
+  final VoidCallback? onContinue;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.watch(appColorsProvider);
     final (label, color) = switch (resource.status) {
       ResourceStatus.ready => ('Ready', colors.statusPositive),
-      ResourceStatus.processing => ('Processing…', colors.labelAlternative),
-      ResourceStatus.error => ('Couldn’t process this file', colors.statusNegative),
+      ResourceStatus.processing => ('Generating lesson…', colors.labelAlternative),
+      ResourceStatus.stopped => ('Stopped', colors.labelAlternative),
+      ResourceStatus.error => ('Failed', colors.statusNegative),
     };
 
     return Material(
@@ -65,9 +75,9 @@ class ResourceCard extends ConsumerWidget {
                           const SizedBox(width: 6),
                         ],
                         Text(label, style: dsText(weight: FontWeight.w600, size: 12, color: color)),
-                        if (resource.status == ResourceStatus.error) ...[
+                        if (resource.canContinue) ...[
                           const SizedBox(width: 6),
-                          const DSTextButton(label: 'Retry', small: true),
+                          DSTextButton(label: 'Continue', small: true, onPressed: onContinue),
                         ],
                       ],
                     ),

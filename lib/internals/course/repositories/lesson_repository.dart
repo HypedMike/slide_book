@@ -8,7 +8,7 @@ import '../models/lesson.dart';
 /// Persists lessons to [AppDatabase], normalized into their own table and
 /// referencing their course via [Lesson.courseId].
 ///
-/// Like [CourseRepository], a lesson (with its resources, summary and quiz
+/// Like [CourseRepository], a lesson (with its resources and their AI elaboration
 /// nested inside) is stored as a single row: a few real columns for fields
 /// callers may want to sort/filter by, plus the full lesson as a JSON blob
 /// so the nested tree doesn't need a multi-table join to read back.

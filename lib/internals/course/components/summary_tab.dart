@@ -1,31 +1,30 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/components/ds_html_view.dart';
 import '../../shared/theme/app_colors.dart';
 import '../../shared/theme/app_tokens.dart';
-import '../models/lesson.dart';
-import 'summary_block_widget.dart';
+import '../elaboration_html.dart';
+import '../models/resource.dart';
 
-/// The AI summary tab in [AiPanel]: a list of [SummaryBlockWidget]s, or an
-/// empty-state message before any resource has been summarized.
+/// The Summary tab in [AiPanel]: the selected resource's lesson (sections,
+/// explanations and visualizations), or an empty-state message.
 class SummaryTab extends StatelessWidget {
-  const SummaryTab({super.key, required this.lesson, required this.colors});
+  const SummaryTab({super.key, required this.resource, required this.colors});
 
-  final Lesson lesson;
+  final Resource resource;
   final AppColors colors;
 
   @override
   Widget build(BuildContext context) {
-    if (lesson.summary.isEmpty) {
+    final elaboration = resource.elaboration;
+    if (elaboration == null) {
       return Text(
-        'No summary yet — upload a resource to generate one.',
+        resource.status == ResourceStatus.processing
+            ? 'Planning the lesson…'
+            : 'No lesson for this resource yet.',
         style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelAssistive),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final block in lesson.summary) SummaryBlockWidget(block: block, colors: colors),
-      ],
-    );
+    return DSHtmlView(html: ElaborationHtml.summary(elaboration, colors));
   }
 }

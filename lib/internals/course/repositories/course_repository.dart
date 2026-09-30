@@ -7,7 +7,7 @@ import '../models/course.dart';
 
 /// Persists the course catalogue to [AppDatabase].
 ///
-/// Each course (with its lessons, resources, summary and quiz nested inside)
+/// Each course (with its lessons and resources nested inside)
 /// is stored as a single row: a few real columns for the fields callers may
 /// want to sort/filter by, plus the full course as a JSON blob so the nested
 /// tree doesn't need a five-table join to read back.

@@ -22,7 +22,7 @@ class LessonStore extends Notifier<List<Lesson>> {
   }
 
   /// Persists in-place changes made to a lesson already in [state] (e.g.
-  /// new resources, a summary or a quiz) and refreshes the state list.
+  /// new resources or their AI elaboration) and refreshes the state list.
   Future<void> saveLesson(Lesson lesson) async {
     await _repository.saveLesson(lesson);
     state = [

@@ -1,19 +1,22 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/components/ds_buttons.dart';
-import '../../shared/components/ds_misc.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
 import '../models/lesson.dart';
-import '../models/resource.dart';
+import '../stores/elaboration_store.dart';
 import '../stores/lesson_store.dart';
 import '../stores/resources_directory_store.dart';
 import 'resource_card.dart';
 
 /// The lesson's "Resources" panel: an "Add resource" button and the list of
 /// uploaded resources, one of which may be selected for preview.
+///
+/// Adding a resource selects it and starts its AI elaboration.
 class ResourcesPanel extends ConsumerStatefulWidget {
   const ResourcesPanel({
     super.key,
@@ -54,9 +57,11 @@ class _ResourcesPanelState extends ConsumerState<ResourcesPanel> {
 
       final bytes = await file.readAsBytes();
       final resource = await storage.saveFile(widget.lesson.id, file.name, bytes);
-      resource.status = ResourceStatus.ready;
       widget.lesson.addResource(resource);
       await ref.read(lessonStoreProvider.notifier).saveLesson(widget.lesson);
+      widget.onSelectResource(resource.id);
+      // Runs in the background; progress is shown in the AI panel.
+      unawaited(ref.read(elaborationStoreProvider.notifier).start(widget.lesson, resource));
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -112,6 +117,9 @@ class _ResourcesPanelState extends ConsumerState<ResourcesPanel> {
                   resource: resource,
                   selected: resource.id == widget.selectedResourceId,
                   onTap: () => widget.onSelectResource(resource.id),
+                  onContinue: () => ref
+                      .read(elaborationStoreProvider.notifier)
+                      .start(lesson, resource),
                 );
               },
             ),

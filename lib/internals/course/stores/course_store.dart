@@ -33,7 +33,7 @@ class CourseStore extends Notifier<List<Course>> {
   }
 
   /// Persists in-place changes made to a course already in [state] (e.g. a
-  /// new lesson, resource, summary or quiz) and refreshes the state list.
+  /// new lesson or resource) and refreshes the state list.
   Future<void> saveCourse(Course course) async {
     await _repository.saveCourse(course);
     state = [
@@ -48,7 +48,7 @@ final courseStoreProvider = NotifierProvider<CourseStore, List<Course>>(
   CourseStore.new,
 );
 
-/// Id of the course currently open in the course/lesson/quiz views.
+/// Id of the course currently open in the course/lesson views.
 class SelectedCourseStore extends Notifier<String> {
   @override
   String build() => 'adv-prog';
@@ -69,7 +69,7 @@ final selectedCourseProvider = Provider<Course?>((ref) {
   return courses.isEmpty ? null : courses.first;
 });
 
-/// Id of the lesson currently open in the lesson/quiz views, within the
+/// Id of the lesson currently open in the lesson view, within the
 /// selected course.
 class SelectedLessonStore extends Notifier<String?> {
   @override

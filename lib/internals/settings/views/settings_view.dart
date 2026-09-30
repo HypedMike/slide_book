@@ -10,6 +10,8 @@ import '../../shared/components/ds_section_label.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
 import '../components/claude_code_status_row.dart';
+import '../models/app_settings.dart';
+import '../stores/settings_store.dart';
 
 const _providerLabels = {
   AiProviderKind.openAi: 'OpenAI GPT-4o',
@@ -19,8 +21,8 @@ const _providerLabels = {
 };
 
 /// Provider, generation and appearance preferences — `isSettings` in the
-/// design. There is no settings repository yet, so fields are local-only,
-/// same as the mock (its "Save changes" button has no handler either).
+/// design. AI and generation fields are edited locally and persisted to
+/// [settingsStoreProvider] by "Save changes"; the theme applies immediately.
 class SettingsView extends ConsumerStatefulWidget {
   const SettingsView({super.key});
 
@@ -29,9 +31,9 @@ class SettingsView extends ConsumerStatefulWidget {
 }
 
 class _SettingsViewState extends ConsumerState<SettingsView> {
-  AiProviderKind _provider = AiProviderKind.anthropic;
-  String _language = 'English';
-  String _questionCount = '6';
+  late AiProviderKind _provider;
+  late String _language;
+  late final TextEditingController _apiKey;
   bool _apiKeyVisible = false;
   ClaudeCodeStatus? _claudeCodeStatus;
 
@@ -49,6 +51,39 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
           ? ClaudeCodeStatus.available
           : ClaudeCodeStatus.notFound,
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final settings = ref.read(settingsStoreProvider);
+    _provider = settings.provider;
+    _language = settings.outputLanguage;
+    _apiKey = TextEditingController(text: settings.apiKey);
+    if (_provider == AiProviderKind.claudeCode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkClaudeCode());
+    }
+  }
+
+  @override
+  void dispose() {
+    _apiKey.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    await ref.read(settingsStoreProvider.notifier).save(
+      AppSettings(
+        provider: _provider,
+        apiKey: _apiKey.text.trim(),
+        outputLanguage: _language,
+      ),
+    );
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Settings saved')));
+    }
   }
 
   @override
@@ -85,6 +120,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
               DSTextField(
                 label: 'API key',
                 hint: 'sk-••••••••••••',
+                controller: _apiKey,
                 obscure: !_apiKeyVisible,
                 trailing: TextButton(
                   onPressed: () => setState(() => _apiKeyVisible = !_apiKeyVisible),
@@ -99,15 +135,8 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
             DSSelect(
               label: 'Output language',
               value: _language,
-              options: const ['English', 'Korean', 'Spanish'],
+              options: outputLanguages,
               onChanged: (v) => setState(() => _language = v),
-            ),
-            const SizedBox(height: 14),
-            DSSelect(
-              label: 'Questions per lesson',
-              value: _questionCount,
-              options: const ['4', '6', '8', '10'],
-              onChanged: (v) => setState(() => _questionCount = v),
             ),
             const SizedBox(height: 24),
             const DSDivider(),
@@ -123,9 +152,9 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
               ),
             ),
             const SizedBox(height: 28),
-            const Align(
+            Align(
               alignment: Alignment.centerRight,
-              child: DSButton(label: 'Save changes'),
+              child: DSButton(label: 'Save changes', onPressed: _save),
             ),
           ],
         ),
