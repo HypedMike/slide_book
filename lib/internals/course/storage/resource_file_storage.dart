@@ -1,18 +1,17 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
 import '../models/resource.dart';
 
-/// Copies PDF and image resources into a folder on the user's computer.
+/// Where file resources (PDFs, images) are persisted.
 ///
-/// Files are laid out as `<rootPath>/<lessonId>/<resourceId>.<ext>` so that
-/// two resources with the same original file name never overwrite each other.
-class ResourceFileStorage {
-  ResourceFileStorage(this.rootPath);
-
-  final String rootPath;
-
+/// Two implementations exist: [DiskResourceFileStorage] writes to a real
+/// folder on disk (desktop/mobile), and [IndexedDbResourceFileStorage]
+/// stores bytes in the browser's IndexedDB (web, where there is no
+/// filesystem to write to). Callers depend only on this interface so the
+/// backend can be swapped per platform — see `resourceFileStorageProvider`.
+abstract class ResourceFileStorage {
   static const _pdfExtensions = {'.pdf'};
   static const _imageExtensions = {
     '.png',
@@ -23,55 +22,24 @@ class ResourceFileStorage {
     '.bmp',
   };
 
-  /// Returns the resource type for [filePath], or `null` if it is not a
+  /// Returns the resource type for [fileName], or `null` if it is not a
   /// supported PDF or image.
-  static ResourceType? typeForFile(String filePath) {
-    final extension = p.extension(filePath).toLowerCase();
+  static ResourceType? typeForFile(String fileName) {
+    final extension = p.extension(fileName).toLowerCase();
     if (_pdfExtensions.contains(extension)) return ResourceType.pdf;
     if (_imageExtensions.contains(extension)) return ResourceType.image;
     return null;
   }
 
-  /// Copies [sourcePath] into the lesson folder and returns a [Resource]
-  /// pointing to the copy.
-  Future<Resource> saveFile(String lessonId, String sourcePath) async {
-    final type = typeForFile(sourcePath);
-    if (type == null) {
-      throw ArgumentError.value(
-        sourcePath,
-        'sourcePath',
-        'Only PDFs and images are supported',
-      );
-    }
+  /// Stores [bytes] for a lesson and returns a [Resource] pointing to them.
+  Future<Resource> saveFile(String lessonId, String fileName, Uint8List bytes);
 
-    final resource = Resource.createFile(
-      p.basenameWithoutExtension(sourcePath),
-      type,
-      '',
-    );
-    final lessonDir = await Directory(
-      p.join(rootPath, lessonId),
-    ).create(recursive: true);
-    final destination = p.join(
-      lessonDir.path,
-      '${resource.id}${p.extension(sourcePath).toLowerCase()}',
-    );
+  /// Reads back the bytes stored for [resource], or `null` if there are none.
+  Future<Uint8List?> readFile(Resource resource);
 
-    await File(sourcePath).copy(destination);
-    resource.source = destination;
-    return resource;
-  }
-
-  /// Deletes the stored file of [resource]. Links are ignored.
-  Future<void> deleteFile(Resource resource) async {
-    if (!resource.isFile) return;
-    final file = File(resource.source);
-    if (await file.exists()) await file.delete();
-  }
+  /// Deletes the stored bytes of [resource]. Links are ignored.
+  Future<void> deleteFile(Resource resource);
 
   /// Deletes every stored file of a lesson.
-  Future<void> deleteLessonFiles(String lessonId) async {
-    final lessonDir = Directory(p.join(rootPath, lessonId));
-    if (await lessonDir.exists()) await lessonDir.delete(recursive: true);
-  }
+  Future<void> deleteLessonFiles(String lessonId);
 }
