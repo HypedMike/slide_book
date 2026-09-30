@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/providers/ai_provider.dart';
+import '../../ai/providers/claude_code_provider.dart';
 import '../../shared/components/ds_buttons.dart';
 import '../../shared/components/ds_inputs.dart';
 import '../../shared/components/ds_misc.dart';
 import '../../shared/components/ds_section_label.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
+import '../components/claude_code_status_row.dart';
 
 const _providerLabels = {
   AiProviderKind.openAi: 'OpenAI GPT-4o',
   AiProviderKind.anthropic: 'Anthropic Claude',
   AiProviderKind.gemini: 'Google Gemini',
+  AiProviderKind.claudeCode: 'Claude Code (CLI)',
 };
 
 /// Provider, generation and appearance preferences — `isSettings` in the
@@ -30,6 +33,23 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
   String _language = 'English';
   String _questionCount = '6';
   bool _apiKeyVisible = false;
+  ClaudeCodeStatus? _claudeCodeStatus;
+
+  void _selectProvider(AiProviderKind provider) {
+    setState(() => _provider = provider);
+    if (provider == AiProviderKind.claudeCode) _checkClaudeCode();
+  }
+
+  Future<void> _checkClaudeCode() async {
+    setState(() => _claudeCodeStatus = ClaudeCodeStatus.checking);
+    final installed = await ClaudeCodeProvider.isInstalled();
+    if (!mounted) return;
+    setState(
+      () => _claudeCodeStatus = installed
+          ? ClaudeCodeStatus.available
+          : ClaudeCodeStatus.notFound,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,22 +74,23 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
               label: 'Provider',
               value: _providerLabels[_provider]!,
               options: AiProviderKind.values.map((k) => _providerLabels[k]!).toList(),
-              onChanged: (label) => setState(
-                () => _provider = _providerLabels.entries
-                    .firstWhere((e) => e.value == label)
-                    .key,
+              onChanged: (label) => _selectProvider(
+                _providerLabels.entries.firstWhere((e) => e.value == label).key,
               ),
             ),
             const SizedBox(height: 14),
-            DSTextField(
-              label: 'API key',
-              hint: 'sk-••••••••••••',
-              obscure: !_apiKeyVisible,
-              trailing: TextButton(
-                onPressed: () => setState(() => _apiKeyVisible = !_apiKeyVisible),
-                child: Text(_apiKeyVisible ? 'Hide' : 'Show'),
+            if (_provider == AiProviderKind.claudeCode)
+              ClaudeCodeStatusRow(status: _claudeCodeStatus ?? ClaudeCodeStatus.checking)
+            else
+              DSTextField(
+                label: 'API key',
+                hint: 'sk-••••••••••••',
+                obscure: !_apiKeyVisible,
+                trailing: TextButton(
+                  onPressed: () => setState(() => _apiKeyVisible = !_apiKeyVisible),
+                  child: Text(_apiKeyVisible ? 'Hide' : 'Show'),
+                ),
               ),
-            ),
             const SizedBox(height: 24),
             const DSDivider(),
             const SizedBox(height: 20),
