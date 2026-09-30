@@ -6,32 +6,41 @@ import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
 import '../models/lesson.dart';
 import '../models/resource.dart';
+import '../stores/elaboration_store.dart';
+import 'elaboration_continue_banner.dart';
+import 'elaboration_progress_bar.dart';
 import 'questions_tab.dart';
 import 'summary_tab.dart';
 
 enum AiTab { summary, questions }
 
-/// Tabbed AI summary/questions panel for a lesson.
+/// Tabbed AI summary/questions panel for the selected resource of a
+/// lesson, with the progress (and Stop/Continue controls) of its
+/// elaboration.
 class AiPanel extends ConsumerWidget {
   const AiPanel({
     super.key,
     required this.lesson,
+    required this.resource,
     required this.tab,
     required this.onTab,
-    required this.revealed,
-    required this.onReveal,
   });
 
   final Lesson lesson;
+
+  /// The selected resource, `null` when none is.
+  final Resource? resource;
   final AiTab tab;
   final ValueChanged<AiTab> onTab;
-  final Set<String> revealed;
-  final ValueChanged<String> onReveal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.watch(appColorsProvider);
-    final processing = lesson.resources.any((r) => r.status == ResourceStatus.processing);
+    final resource = this.resource;
+    final progress = resource == null
+        ? null
+        : ref.watch(elaborationStoreProvider.select((runs) => runs[resource.id]));
+    final store = ref.read(elaborationStoreProvider.notifier);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,39 +50,31 @@ class AiPanel extends ConsumerWidget {
           value: tab,
           onChanged: onTab,
         ),
-        if (processing)
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: colors.fillAlternative,
-              borderRadius: BorderRadius.circular(AppRadius.r8),
-            ),
-            child: Row(
-              children: [
-                const DSLoading(size: 14),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Regenerating as remaining resources finish processing.',
-                    style: dsText(weight: FontWeight.w500, size: 12.5, color: colors.labelAlternative),
-                  ),
-                ),
-              ],
-            ),
+        if (progress != null) ...[
+          const SizedBox(height: 12),
+          ElaborationProgressBar(
+            progress: progress,
+            onStop: () => store.stop(resource!.id),
           ),
+        ] else if (resource != null && resource.canContinue) ...[
+          const SizedBox(height: 12),
+          ElaborationContinueBanner(
+            resource: resource,
+            onContinue: () => store.start(lesson, resource),
+          ),
+        ],
+        const SizedBox(height: 14),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: tab == AiTab.summary
-                ? SummaryTab(lesson: lesson, colors: colors)
-                : QuestionsTab(
-                    lesson: lesson,
-                    colors: colors,
-                    revealed: revealed,
-                    onReveal: onReveal,
-                  ),
-          ),
+          child: resource == null
+              ? Text(
+                  lesson.resources.isEmpty
+                      ? 'Upload a resource to generate a lesson from it.'
+                      : 'Select a resource to see its lesson.',
+                  style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelAssistive),
+                )
+              : tab == AiTab.summary
+              ? SummaryTab(resource: resource, colors: colors)
+              : QuestionsTab(resource: resource, colors: colors),
         ),
       ],
     );

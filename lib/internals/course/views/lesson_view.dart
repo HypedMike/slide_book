@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../shared/components/ds_buttons.dart';
-import '../../shared/state/navigation_store.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
 import '../components/ai_panel.dart';
@@ -14,8 +12,9 @@ import '../models/resource.dart';
 import '../stores/course_store.dart';
 import '../stores/lesson_store.dart';
 
-/// The lesson workspace: uploaded resources, AI summary/questions, and a
-/// PDF preview — `isLesson` in the design.
+/// The lesson workspace: uploaded resources, the AI lesson (summary and
+/// exercises) on the selected one, and its preview — `isLesson` in the
+/// design.
 class LessonView extends ConsumerStatefulWidget {
   const LessonView({super.key});
 
@@ -25,9 +24,7 @@ class LessonView extends ConsumerStatefulWidget {
 
 class _LessonViewState extends ConsumerState<LessonView> {
   AiTab _tab = AiTab.summary;
-  final Set<String> _revealed = {};
   String? _selectedResourceId;
-  DetailTab _detailTab = DetailTab.resource;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +34,9 @@ class _LessonViewState extends ConsumerState<LessonView> {
     if (course == null || lesson == null) return const SizedBox.shrink();
     final lessonNumber =
         ref.watch(lessonsForCourseProvider(course.id)).indexOf(lesson) + 1;
-    final selectedResource = _findResource(lesson, _selectedResourceId);
+    final selectedResource =
+        _findResource(lesson, _selectedResourceId) ??
+        (lesson.resources.isEmpty ? null : lesson.resources.first);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
@@ -74,13 +73,6 @@ class _LessonViewState extends ConsumerState<LessonView> {
                   ],
                 ),
               ),
-              DSButton(
-                label: 'Start quiz',
-                leadingIcon: Icons.auto_awesome,
-                onPressed: lesson.quiz.isEmpty
-                    ? null
-                    : () => ref.read(navigationStoreProvider.notifier).goQuiz(),
-              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -93,26 +85,21 @@ class _LessonViewState extends ConsumerState<LessonView> {
                       children: [
                         ResourcesPanel(
                           lesson: lesson,
-                          selectedResourceId: _selectedResourceId,
+                          selectedResourceId: selectedResource?.id,
                           onSelectResource: _selectResource,
                         ),
                         const SizedBox(height: 18),
                         SizedBox(
-                          height: 420,
+                          height: 520,
                           child: AiPanel(
                             lesson: lesson,
+                            resource: selectedResource,
                             tab: _tab,
                             onTab: _setTab,
-                            revealed: _revealed,
-                            onReveal: _toggleReveal,
                           ),
                         ),
                         const SizedBox(height: 18),
-                        ResourceDetailPanel(
-                          resource: selectedResource,
-                          tab: _detailTab,
-                          onTab: _setDetailTab,
-                        ),
+                        ResourceDetailPanel(resource: selectedResource),
                       ],
                     ),
                   );
@@ -124,7 +111,7 @@ class _LessonViewState extends ConsumerState<LessonView> {
                       width: 300,
                       child: ResourcesPanel(
                         lesson: lesson,
-                        selectedResourceId: _selectedResourceId,
+                        selectedResourceId: selectedResource?.id,
                         onSelectResource: _selectResource,
                       ),
                     ),
@@ -140,21 +127,16 @@ class _LessonViewState extends ConsumerState<LessonView> {
                         ),
                         child: AiPanel(
                           lesson: lesson,
+                          resource: selectedResource,
                           tab: _tab,
                           onTab: _setTab,
-                          revealed: _revealed,
-                          onReveal: _toggleReveal,
                         ),
                       ),
                     ),
                     const SizedBox(width: 18),
                     SizedBox(
                       width: 260,
-                      child: ResourceDetailPanel(
-                        resource: selectedResource,
-                        tab: _detailTab,
-                        onTab: _setDetailTab,
-                      ),
+                      child: ResourceDetailPanel(resource: selectedResource),
                     ),
                   ],
                 );
@@ -168,16 +150,7 @@ class _LessonViewState extends ConsumerState<LessonView> {
 
   void _setTab(AiTab tab) => setState(() => _tab = tab);
 
-  void _toggleReveal(String id) => setState(() {
-        if (!_revealed.add(id)) _revealed.remove(id);
-      });
-
-  void _selectResource(String id) => setState(() {
-        _selectedResourceId = id;
-        _detailTab = DetailTab.resource;
-      });
-
-  void _setDetailTab(DetailTab tab) => setState(() => _detailTab = tab);
+  void _selectResource(String id) => setState(() => _selectedResourceId = id);
 
   Resource? _findResource(Lesson lesson, String? id) {
     if (id == null) return null;

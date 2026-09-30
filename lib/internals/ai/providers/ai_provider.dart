@@ -1,3 +1,6 @@
+import 'package:http/http.dart' as http;
+
+import '../models/ai_cancellation.dart';
 import '../models/ai_message.dart';
 import 'anthropic_provider.dart';
 import 'claude_code_provider.dart';
@@ -13,7 +16,41 @@ abstract class AiChatProvider {
   ///
   /// [systemPrompt], when given, is used as the model's system/instructions
   /// message regardless of how the underlying API expects it to be passed.
-  Future<String> sendMessage(List<AiMessage> messages, {String? systemPrompt});
+  ///
+  /// [jsonOutput] asks the API for a JSON object reply where it supports
+  /// that natively; the prompt must still ask for JSON, since not every
+  /// provider enforces it.
+  ///
+  /// Throws [AiCancelledException] if [cancellation] is cancelled before
+  /// the reply arrives.
+  Future<String> sendMessage(
+    List<AiMessage> messages, {
+    String? systemPrompt,
+    bool jsonOutput = false,
+    AiCancellation? cancellation,
+  });
+}
+
+/// POSTs [body] through [cancellation]'s client when given (so cancelling
+/// aborts it), [fallback] otherwise, translating a cancelled request into
+/// [AiCancelledException].
+Future<http.Response> postCancellable(
+  http.Client fallback,
+  Uri url, {
+  required Map<String, String> headers,
+  required String body,
+  AiCancellation? cancellation,
+}) async {
+  cancellation?.throwIfCancelled();
+  final client = cancellation?.client ?? fallback;
+  try {
+    final response = await client.post(url, headers: headers, body: body);
+    cancellation?.throwIfCancelled();
+    return response;
+  } on http.ClientException {
+    cancellation?.throwIfCancelled();
+    rethrow;
+  }
 }
 
 /// Thrown when a provider's HTTP request fails or the model declines to

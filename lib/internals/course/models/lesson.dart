@@ -1,8 +1,6 @@
 import 'package:uuid/uuid.dart';
 
-import 'quiz_question.dart';
 import 'resource.dart';
-import 'summary_block.dart';
 
 class Lesson {
   String id;
@@ -13,23 +11,13 @@ class Lesson {
   DateTime date;
   List<Resource> resources;
 
-  /// AI-generated summary for this lesson. Empty until generated.
-  List<SummaryBlock> summary;
-
-  /// AI-generated quiz for this lesson. Empty until generated.
-  List<QuizQuestion> quiz;
-
   Lesson(
     this.id,
     this.courseId,
     this.name,
     this.date, [
     List<Resource>? resources,
-    List<SummaryBlock>? summary,
-    List<QuizQuestion>? quiz,
-  ]) : resources = resources ?? [],
-       summary = summary ?? [],
-       quiz = quiz ?? [];
+  ]) : resources = resources ?? [];
 
   static Lesson create(String courseId, String name, {DateTime? date}) {
     final lessonDate = date ?? DateTime.now();
@@ -41,8 +29,7 @@ class Lesson {
   void removeResource(String resourceId) =>
       resources.removeWhere((resource) => resource.id == resourceId);
 
-  /// Whether at least one resource has finished processing, meaning a
-  /// summary/quiz can be generated and shown for this lesson.
+  /// Whether at least one resource has been fully elaborated by the AI.
   bool get hasReadyResource =>
       resources.any((r) => r.status == ResourceStatus.ready);
 
@@ -55,12 +42,6 @@ class Lesson {
       (json['resources'] as List)
           .map((r) => Resource.fromJson(r as Map<String, dynamic>))
           .toList(),
-      (json['summary'] as List)
-          .map((b) => SummaryBlock.fromJson(b as Map<String, dynamic>))
-          .toList(),
-      (json['quiz'] as List)
-          .map((q) => QuizQuestion.fromJson(q as Map<String, dynamic>))
-          .toList(),
     );
   }
 
@@ -71,8 +52,6 @@ class Lesson {
       'name': name,
       'date': date.toIso8601String(),
       'resources': resources.map((r) => r.toJson()).toList(),
-      'summary': summary.map((b) => b.toJson()).toList(),
-      'quiz': quiz.map((q) => q.toJson()).toList(),
     };
   }
 }
