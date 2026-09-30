@@ -15,6 +15,7 @@ class ResourceCard extends ConsumerWidget {
     this.selected = false,
     this.onTap,
     this.onContinue,
+    this.onDelete,
   });
 
   final Resource resource;
@@ -23,6 +24,9 @@ class ResourceCard extends ConsumerWidget {
 
   /// Resumes a stopped or failed elaboration.
   final VoidCallback? onContinue;
+
+  /// Removes the resource. When null, the options button is hidden.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,6 +88,32 @@ class ResourceCard extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (onDelete != null)
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: PopupMenuButton<void>(
+                    tooltip: 'Options',
+                    padding: EdgeInsets.zero,
+                    iconSize: 18,
+                    icon: Icon(Icons.more_horiz, size: 18, color: colors.labelAlternative),
+                    itemBuilder: (_) => [
+                      PopupMenuItem<void>(
+                        onTap: onDelete,
+                        child: Row(
+                          children: [
+                            Icon(Icons.delete_outline, size: 18, color: colors.statusNegative),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Delete',
+                              style: dsText(weight: FontWeight.w500, size: 13, color: colors.statusNegative),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),

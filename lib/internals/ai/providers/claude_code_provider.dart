@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 
+import '../models/ai_attachment.dart';
 import '../models/ai_cancellation.dart';
 import '../models/ai_message.dart';
 import 'ai_provider.dart';
@@ -52,7 +53,7 @@ class ClaudeCodeProvider implements AiChatProvider {
     try {
       final attachmentPaths = <String>[];
       for (final (i, a) in attachments.indexed) {
-        final path = p.join(attachmentDir!.path, '${i + 1}_${p.basename(a.name)}');
+        final path = p.join(attachmentDir!.path, '${i + 1}_${_fileName(a)}');
         await File(path).writeAsBytes(a.bytes);
         attachmentPaths.add(path);
       }
@@ -71,7 +72,6 @@ class ClaudeCodeProvider implements AiChatProvider {
       ].join('\n\n');
 
       final result = await _run([
-        '--bare',
         '--tools', attachmentDir == null ? '' : 'Read',
         if (attachmentDir != null) ...[
           '--allowedTools', 'Read',
@@ -109,7 +109,7 @@ class ClaudeCodeProvider implements AiChatProvider {
   ) async {
     final Process process;
     try {
-      process = await Process.start(executable, arguments);
+      process = await Process.start(await _resolveExecutable(executable), arguments);
     } on ProcessException catch (e) {
       throw AiProviderException(
         id,
@@ -135,12 +135,63 @@ class ClaudeCodeProvider implements AiChatProvider {
     }
   }
 
+  static const _extensions = {
+    'application/pdf': '.pdf',
+    'image/png': '.png',
+    'image/jpeg': '.jpg',
+    'image/gif': '.gif',
+    'image/webp': '.webp',
+    'image/bmp': '.bmp',
+  };
+
+  /// The attachment's name with an extension matching its MIME type: the
+  /// CLI's Read tool picks how to parse a file (PDF, image, text) from its
+  /// extension, and attachment names are often extensionless.
+  static String _fileName(AiAttachment a) {
+    final name = p.basename(a.name);
+    final extension = _extensions[a.mimeType];
+    if (extension == null || p.extension(name).toLowerCase() == extension) return name;
+    return '$name$extension';
+  }
+
+  /// GUI apps launched from Finder/Dock don't inherit the shell's PATH, so
+  /// `claude` (usually in `~/.local/bin`) isn't found by name. Looks in the
+  /// usual install locations, then asks the user's login shell.
+  static Future<String> _resolveExecutable(String executable) async {
+    if (executable.contains(Platform.pathSeparator)) return executable;
+    final home = Platform.environment['HOME'];
+    for (final dir in [
+      if (home != null) ...[
+        '$home/.local/bin',
+        '$home/.claude/local',
+        '$home/.npm-global/bin',
+        '$home/.bun/bin',
+      ],
+      '/opt/homebrew/bin',
+      '/usr/local/bin',
+    ]) {
+      final candidate = p.join(dir, executable);
+      if (File(candidate).existsSync()) return candidate;
+    }
+    if (Platform.isMacOS || Platform.isLinux) {
+      try {
+        final shell = Platform.environment['SHELL'] ?? '/bin/zsh';
+        final result = await Process.run(shell, ['-l', '-i', '-c', 'command -v $executable']);
+        final path = result.stdout.toString().trim().split('\n').last;
+        if (result.exitCode == 0 && path.startsWith('/')) return path;
+      } on ProcessException {
+        // fall through to the bare name
+      }
+    }
+    return executable;
+  }
+
   /// Whether the `claude` CLI is installed and runnable, checked with
   /// `claude --version`. Always false on web, which can't run a local CLI.
   static Future<bool> isInstalled({String executable = 'claude'}) async {
     if (kIsWeb) return false;
     try {
-      final result = await Process.run(executable, ['--version']);
+      final result = await Process.run(await _resolveExecutable(executable), ['--version']);
       return result.exitCode == 0;
     } on ProcessException {
       return false;

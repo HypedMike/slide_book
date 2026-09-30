@@ -8,6 +8,7 @@ import '../../shared/components/ds_buttons.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
 import '../models/lesson.dart';
+import '../models/resource.dart';
 import '../stores/elaboration_store.dart';
 import '../stores/lesson_store.dart';
 import '../stores/resources_directory_store.dart';
@@ -73,6 +74,34 @@ class _ResourcesPanelState extends ConsumerState<ResourcesPanel> {
     }
   }
 
+  Future<void> _deleteResource(Resource resource) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete resource?'),
+        content: Text('“${resource.name}” and its generated lesson will be removed.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final elaboration = ref.read(elaborationStoreProvider.notifier);
+      if (elaboration.isRunning(resource.id)) elaboration.stop(resource.id);
+      await ref.read(resourceFileStorageProvider)?.deleteFile(resource);
+      widget.lesson.removeResource(resource.id);
+      await ref.read(lessonStoreProvider.notifier).saveLesson(widget.lesson);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Couldn’t delete resource: $e')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = ref.watch(appColorsProvider);
@@ -117,6 +146,7 @@ class _ResourcesPanelState extends ConsumerState<ResourcesPanel> {
                   resource: resource,
                   selected: resource.id == widget.selectedResourceId,
                   onTap: () => widget.onSelectResource(resource.id),
+                  onDelete: () => _deleteResource(resource),
                   onContinue: () => ref
                       .read(elaborationStoreProvider.notifier)
                       .start(lesson, resource),
