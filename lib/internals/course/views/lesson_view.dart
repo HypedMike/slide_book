@@ -2,19 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/components/ds_buttons.dart';
-import '../../shared/components/ds_misc.dart';
 import '../../shared/state/navigation_store.dart';
-import '../../shared/theme/app_colors.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
+import '../components/ai_panel.dart';
+import '../components/resource_detail_panel.dart';
+import '../components/resources_panel.dart';
 import '../date_format.dart';
 import '../models/lesson.dart';
 import '../models/resource.dart';
-import '../models/summary_block.dart';
 import '../stores/course_store.dart';
-import '../stores/lesson_store.dart';
-
-enum _AiTab { summary, questions }
 
 /// The lesson workspace: uploaded resources, AI summary/questions, and a
 /// PDF preview — `isLesson` in the design.
@@ -26,8 +23,10 @@ class LessonView extends ConsumerStatefulWidget {
 }
 
 class _LessonViewState extends ConsumerState<LessonView> {
-  _AiTab _tab = _AiTab.summary;
+  AiTab _tab = AiTab.summary;
   final Set<String> _revealed = {};
+  String? _selectedResourceId;
+  DetailTab _detailTab = DetailTab.resource;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +36,7 @@ class _LessonViewState extends ConsumerState<LessonView> {
     if (course == null || lesson == null) return const SizedBox.shrink();
     final lessonNumber =
         ref.watch(lessonsForCourseProvider(course.id)).indexOf(lesson) + 1;
+    final selectedResource = _findResource(lesson, _selectedResourceId);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
@@ -90,11 +90,15 @@ class _LessonViewState extends ConsumerState<LessonView> {
                   return SingleChildScrollView(
                     child: Column(
                       children: [
-                        _ResourcesPanel(lesson: lesson),
+                        ResourcesPanel(
+                          lesson: lesson,
+                          selectedResourceId: _selectedResourceId,
+                          onSelectResource: _selectResource,
+                        ),
                         const SizedBox(height: 18),
                         SizedBox(
                           height: 420,
-                          child: _AiPanel(
+                          child: AiPanel(
                             lesson: lesson,
                             tab: _tab,
                             onTab: _setTab,
@@ -103,7 +107,11 @@ class _LessonViewState extends ConsumerState<LessonView> {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        const _PdfPreviewPanel(),
+                        ResourceDetailPanel(
+                          resource: selectedResource,
+                          tab: _detailTab,
+                          onTab: _setDetailTab,
+                        ),
                       ],
                     ),
                   );
@@ -111,7 +119,14 @@ class _LessonViewState extends ConsumerState<LessonView> {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(width: 300, child: _ResourcesPanel(lesson: lesson)),
+                    SizedBox(
+                      width: 300,
+                      child: ResourcesPanel(
+                        lesson: lesson,
+                        selectedResourceId: _selectedResourceId,
+                        onSelectResource: _selectResource,
+                      ),
+                    ),
                     const SizedBox(width: 18),
                     Expanded(
                       child: Container(
@@ -122,7 +137,7 @@ class _LessonViewState extends ConsumerState<LessonView> {
                             right: BorderSide(color: colors.lineNeutral),
                           ),
                         ),
-                        child: _AiPanel(
+                        child: AiPanel(
                           lesson: lesson,
                           tab: _tab,
                           onTab: _setTab,
@@ -132,7 +147,14 @@ class _LessonViewState extends ConsumerState<LessonView> {
                       ),
                     ),
                     const SizedBox(width: 18),
-                    const SizedBox(width: 260, child: _PdfPreviewPanel()),
+                    SizedBox(
+                      width: 260,
+                      child: ResourceDetailPanel(
+                        resource: selectedResource,
+                        tab: _detailTab,
+                        onTab: _setDetailTab,
+                      ),
+                    ),
                   ],
                 );
               },
@@ -143,427 +165,24 @@ class _LessonViewState extends ConsumerState<LessonView> {
     );
   }
 
-  void _setTab(_AiTab tab) => setState(() => _tab = tab);
+  void _setTab(AiTab tab) => setState(() => _tab = tab);
 
   void _toggleReveal(String id) => setState(() {
         if (!_revealed.add(id)) _revealed.remove(id);
       });
-}
 
-class _ResourcesPanel extends ConsumerWidget {
-  const _ResourcesPanel({required this.lesson});
+  void _selectResource(String id) => setState(() {
+        _selectedResourceId = id;
+        _detailTab = DetailTab.resource;
+      });
 
-  final Lesson lesson;
+  void _setDetailTab(DetailTab tab) => setState(() => _detailTab = tab);
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(appColorsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Resources',
-                style: dsText(weight: FontWeight.w600, size: 15, height: 1.3, color: colors.labelStrong),
-              ),
-            ),
-            const DSIconButton(icon: Icons.refresh, size: 20),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            border: Border.all(color: colors.lineNeutral, width: 1.5),
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-          ),
-          child: Column(
-            children: [
-              Icon(Icons.upload_outlined, size: 20, color: colors.labelAssistive),
-              const SizedBox(height: 6),
-              Text(
-                'Drop a PDF, or click to browse',
-                style: dsText(weight: FontWeight.w600, size: 13, color: colors.labelNormal),
-              ),
-              Text(
-                'Up to 25 MB',
-                style: dsText(weight: FontWeight.w500, size: 12, color: colors.labelAssistive),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (lesson.resources.isEmpty)
-          Text(
-            'No resources uploaded yet.',
-            style: dsText(weight: FontWeight.w500, size: 13, color: colors.labelAssistive),
-          )
-        else
-          Expanded(
-            child: ListView.separated(
-              itemCount: lesson.resources.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, i) => _ResourceCard(resource: lesson.resources[i]),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _ResourceCard extends ConsumerWidget {
-  const _ResourceCard({required this.resource});
-
-  final Resource resource;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(appColorsProvider);
-    final (label, color) = switch (resource.status) {
-      ResourceStatus.ready => ('Ready', colors.statusPositive),
-      ResourceStatus.processing => ('Processing…', colors.labelAlternative),
-      ResourceStatus.error => ('Couldn’t process this file', colors.statusNegative),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.lineNeutral),
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(
-              resource.type == ResourceType.link ? Icons.link : Icons.description_outlined,
-              size: 18,
-              color: colors.labelAlternative,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  resource.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: dsText(weight: FontWeight.w600, size: 13, color: colors.labelStrong),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    if (resource.status == ResourceStatus.processing) ...[
-                      const DSLoading(size: 13),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(label, style: dsText(weight: FontWeight.w600, size: 12, color: color)),
-                    if (resource.status == ResourceStatus.error) ...[
-                      const SizedBox(width: 6),
-                      const DSTextButton(label: 'Retry', small: true),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AiPanel extends ConsumerWidget {
-  const _AiPanel({
-    required this.lesson,
-    required this.tab,
-    required this.onTab,
-    required this.revealed,
-    required this.onReveal,
-  });
-
-  final Lesson lesson;
-  final _AiTab tab;
-  final ValueChanged<_AiTab> onTab;
-  final Set<String> revealed;
-  final ValueChanged<String> onReveal;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(appColorsProvider);
-    final processing = lesson.resources.any((r) => r.status == ResourceStatus.processing);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DSTabBar<_AiTab>(
-          items: const [(_AiTab.summary, 'Summary'), (_AiTab.questions, 'Questions')],
-          value: tab,
-          onChanged: onTab,
-        ),
-        if (processing)
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: colors.fillAlternative,
-              borderRadius: BorderRadius.circular(AppRadius.r8),
-            ),
-            child: Row(
-              children: [
-                const DSLoading(size: 14),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Regenerating as remaining resources finish processing.',
-                    style: dsText(weight: FontWeight.w500, size: 12.5, color: colors.labelAlternative),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: tab == _AiTab.summary
-                ? _SummaryTab(lesson: lesson, colors: colors)
-                : _QuestionsTab(
-                    lesson: lesson,
-                    colors: colors,
-                    revealed: revealed,
-                    onReveal: onReveal,
-                  ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SummaryTab extends StatelessWidget {
-  const _SummaryTab({required this.lesson, required this.colors});
-
-  final Lesson lesson;
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    if (lesson.summary.isEmpty) {
-      return Text(
-        'No summary yet — upload a resource to generate one.',
-        style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelAssistive),
-      );
+  Resource? _findResource(Lesson lesson, String? id) {
+    if (id == null) return null;
+    for (final resource in lesson.resources) {
+      if (resource.id == id) return resource;
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final block in lesson.summary) _SummaryBlockWidget(block: block, colors: colors),
-      ],
-    );
-  }
-}
-
-class _SummaryBlockWidget extends StatelessWidget {
-  const _SummaryBlockWidget({required this.block, required this.colors});
-
-  final SummaryBlock block;
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return switch (block) {
-      SummaryHeading(:final text) => Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 6),
-          child: Text(
-            text,
-            style: dsText(weight: FontWeight.w600, size: 15, height: 1.4, color: colors.labelStrong),
-          ),
-        ),
-      SummaryParagraph(:final text) => Text(
-          text,
-          style: dsText(weight: FontWeight.w500, size: 14, height: 1.65, color: colors.labelNormal),
-        ),
-      SummaryTerms(:final terms) => Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [for (final t in terms) ContentBadge(label: t, accentColor: colors.accentViolet)],
-        ),
-      SummaryBullets(:final items) => Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final item in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('•  ', style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelNormal)),
-                      Expanded(
-                        child: Text(
-                          item,
-                          style: dsText(weight: FontWeight.w500, size: 14, height: 1.6, color: colors.labelNormal),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-    };
-  }
-}
-
-class _QuestionsTab extends StatelessWidget {
-  const _QuestionsTab({
-    required this.lesson,
-    required this.colors,
-    required this.revealed,
-    required this.onReveal,
-  });
-
-  final Lesson lesson;
-  final AppColors colors;
-  final Set<String> revealed;
-  final ValueChanged<String> onReveal;
-
-  @override
-  Widget build(BuildContext context) {
-    if (lesson.quiz.isEmpty) {
-      return Text(
-        'No questions yet — upload a resource to generate a quiz.',
-        style: dsText(weight: FontWeight.w500, size: 14, color: colors.labelAssistive),
-      );
-    }
-    return Column(
-      children: [
-        for (final q in lesson.quiz)
-          Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              border: Border.all(color: colors.lineNeutral),
-              borderRadius: BorderRadius.circular(AppRadius.r10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        q.text,
-                        style: dsText(weight: FontWeight.w600, size: 14, height: 1.5, color: colors.labelStrong),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    ContentBadge(label: q.isMultipleChoice ? 'Multiple choice' : 'Open'),
-                  ],
-                ),
-                if (q.isMultipleChoice)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final opt in q.options)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Text(
-                              opt,
-                              style: dsText(weight: FontWeight.w500, size: 13, color: colors.labelAlternative),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                if (revealed.contains(q.id))
-                  Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: colors.fillAlternative,
-                      borderRadius: BorderRadius.circular(AppRadius.r8),
-                    ),
-                    child: Text(
-                      q.explanation,
-                      style: dsText(weight: FontWeight.w500, size: 13, height: 1.6, color: colors.labelNormal),
-                    ),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: DSTextButton(
-                      label: 'Reveal answer',
-                      small: true,
-                      onPressed: () => onReveal(q.id),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _PdfPreviewPanel extends ConsumerWidget {
-  const _PdfPreviewPanel();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(appColorsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Preview',
-          style: dsText(weight: FontWeight.w600, size: 13, color: colors.labelStrong),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colors.fillAlternative,
-              borderRadius: BorderRadius.circular(AppRadius.r12),
-            ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-              decoration: BoxDecoration(
-                color: colors.bgNormal,
-                borderRadius: BorderRadius.circular(AppRadius.r8),
-                boxShadow: AppShadows.field,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  DSSkeleton(widthFraction: 0.75),
-                  SizedBox(height: 8),
-                  DSSkeleton(),
-                  SizedBox(height: 8),
-                  DSSkeleton(widthFraction: 0.9),
-                  SizedBox(height: 16),
-                  DSSkeleton(widthFraction: 0.5),
-                  SizedBox(height: 8),
-                  DSSkeleton(),
-                  SizedBox(height: 8),
-                  DSSkeleton(),
-                  SizedBox(height: 8),
-                  DSSkeleton(widthFraction: 0.8),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return null;
   }
 }

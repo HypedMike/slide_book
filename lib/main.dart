@@ -5,6 +5,9 @@ import 'package:slide_book/router.dart';
 
 import 'internals/course/repositories/course_repository.dart';
 import 'internals/course/repositories/lesson_repository.dart';
+import 'internals/course/storage/indexed_db_resource_file_storage.dart';
+import 'internals/course/storage/resource_file_storage.dart';
+import 'internals/course/stores/resources_directory_store.dart';
 import 'internals/database/app_database.dart';
 import 'internals/database/indexed_db_database.dart';
 import 'internals/database/sqlite_database.dart';
@@ -43,6 +46,13 @@ Future<void> main() async {
   await courseRepository.load();
   await lessonRepository.load();
 
+  // Web has no filesystem to save resource files to, so it stores their
+  // bytes in IndexedDB instead; every other platform saves them to a
+  // user-chosen folder on disk (see `resourceFileStorageProvider`).
+  final ResourceFileStorage? webResourceFileStorage = kIsWeb
+      ? await IndexedDbResourceFileStorage.open()
+      : null;
+
   runApp(
     ProviderScope(
       overrides: [
@@ -50,6 +60,10 @@ Future<void> main() async {
         appDatabaseProvider.overrideWithValue(database),
         courseRepositoryProvider.overrideWithValue(courseRepository),
         lessonRepositoryProvider.overrideWithValue(lessonRepository),
+        if (webResourceFileStorage != null)
+          resourceFileStorageProvider.overrideWithValue(
+            webResourceFileStorage,
+          ),
       ],
       child: const MyApp(),
     ),

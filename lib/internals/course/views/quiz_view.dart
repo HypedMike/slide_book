@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/components/ds_buttons.dart';
-import '../../shared/components/ds_misc.dart';
 import '../../shared/state/navigation_store.dart';
 import '../../shared/theme/app_colors.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
+import '../components/quiz_option_row.dart';
 import '../models/quiz_question.dart';
 import '../stores/course_store.dart';
 
@@ -108,7 +108,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                   Column(
                     children: [
                       for (var i = 0; i < question.options.length; i++)
-                        _OptionRow(
+                        QuizOptionRow(
                           text: question.options[i],
                           selected: _selected == i,
                           revealed: _revealed,
@@ -256,71 +256,6 @@ class _QuizViewState extends ConsumerState<QuizView> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _OptionRow extends StatelessWidget {
-  const _OptionRow({
-    required this.text,
-    required this.selected,
-    required this.revealed,
-    required this.correct,
-    required this.onTap,
-  });
-
-  final String text;
-  final bool selected;
-  final bool revealed;
-  final bool correct;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer(
-      builder: (context, ref, _) {
-        final colors = ref.watch(appColorsProvider);
-        final showCheck = revealed && correct;
-        final showCross = revealed && selected && !correct;
-        final ring = showCheck
-            ? colors.statusPositive
-            : showCross
-                ? colors.statusNegative
-                : colors.lineNeutral;
-
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(AppRadius.r10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: selected && !revealed ? colors.fillNormal : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.r10),
-                  border: Border.all(color: ring),
-                ),
-                child: Row(
-                  children: [
-                    DSRadioDot(checked: selected),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        text,
-                        style: dsText(weight: FontWeight.w500, size: 14.5, height: 1.5, color: colors.labelNormal),
-                      ),
-                    ),
-                    if (showCheck) Icon(Icons.check_circle, size: 18, color: colors.statusPositive),
-                    if (showCross) Icon(Icons.cancel, size: 18, color: colors.statusNegative),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }
