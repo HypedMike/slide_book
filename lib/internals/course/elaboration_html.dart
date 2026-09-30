@@ -22,15 +22,22 @@ abstract final class ElaborationHtml {
     final body = StringBuffer();
     var frameId = 0;
     for (final section in elaboration.sections) {
-      body.writeln('<section><h2>${_escape(section.title)}</h2>');
+      body.writeln(
+        '<details open><summary><h2>${_escape(section.title)}</h2></summary>'
+        '<div class="section-body">',
+      );
       final blocks = section.blocks;
       if (blocks == null) {
-        body.writeln('<p class="pending">This section hasn’t been written yet.</p>');
+        body.writeln(
+          '<p class="pending">This section hasn’t been written yet.</p>',
+        );
       } else {
         for (final block in blocks) {
           switch (block) {
             case MarkdownBlock(:final markdown):
-              body.writeln('<div class="prose">${_markdownToHtml(markdown)}</div>');
+              body.writeln(
+                '<div class="prose">${_markdownToHtml(markdown)}</div>',
+              );
             case VisualizationBlock(:final title, :final html):
               body.writeln(_frame(frameId++, title, html, colors));
             case ExerciseBlock():
@@ -38,27 +45,32 @@ abstract final class ElaborationHtml {
           }
         }
       }
-      body.writeln('</section>');
+      body.writeln('</div></details>');
     }
     return _page(body.toString(), colors);
   }
 
   /// Whether [elaboration] has any exercise to show in the Questions tab.
-  static bool hasExercises(ResourceElaboration elaboration) =>
-      elaboration.sections.any((s) => s.blocks?.any((b) => b is ExerciseBlock) ?? false);
+  static bool hasExercises(ResourceElaboration elaboration) => elaboration
+      .sections
+      .any((s) => s.blocks?.any((b) => b is ExerciseBlock) ?? false);
 
   /// The Questions tab: every section's exercises, under its title.
   static String exercises(ResourceElaboration elaboration, AppColors colors) {
     final body = StringBuffer();
     var frameId = 0;
     for (final section in elaboration.sections) {
-      final exercises = section.blocks?.whereType<ExerciseBlock>().toList() ?? const [];
+      final exercises =
+          section.blocks?.whereType<ExerciseBlock>().toList() ?? const [];
       if (exercises.isEmpty) continue;
-      body.writeln('<section><h2>${_escape(section.title)}</h2>');
+      body.writeln(
+        '<details open><summary><h2>${_escape(section.title)}</h2></summary>'
+        '<div class="section-body">',
+      );
       for (final exercise in exercises) {
         body.writeln(_frame(frameId++, exercise.title, exercise.html, colors));
       }
-      body.writeln('</section>');
+      body.writeln('</div></details>');
     }
     return _page(body.toString(), colors);
   }
@@ -113,8 +125,15 @@ html, body { margin: 0; background: var(--bg); color: var(--text);
 <style>
 ${_themeCss(colors)}
 body { padding: 4px 4px 32px; }
-h2 { color: var(--strong); font-size: 18px; line-height: 1.4; margin: 28px 0 10px; }
-section:first-child h2 { margin-top: 4px; }
+details { border-bottom: 1px solid var(--border); padding: 4px 0 12px; }
+summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; user-select: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 0 2px;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s; }
+details[open] > summary::before { transform: rotate(45deg); }
+h2 { color: var(--strong); font-size: 18px; line-height: 1.4; margin: 10px 0; }
+.section-body { padding-left: 21px; }
 .prose h3, .prose h4 { color: var(--strong); margin: 18px 0 6px; line-height: 1.4; }
 .prose h3 { font-size: 15px; } .prose h4 { font-size: 14px; }
 .prose p { margin: 8px 0; }
@@ -157,8 +176,14 @@ try { document.querySelectorAll('.prose pre code').forEach(function (el) { hljs.
   }
 
   /// A sandboxed iframe running one AI-written HTML fragment.
-  static String _frame(int id, String title, String fragment, AppColors colors) {
-    final doc = '''
+  static String _frame(
+    int id,
+    String title,
+    String fragment,
+    AppColors colors,
+  ) {
+    final doc =
+        '''
 <!DOCTYPE html>
 <html>
 <head>
@@ -186,13 +211,17 @@ $fragment
 </script>
 </body>
 </html>''';
-    final caption = title.trim().isEmpty ? '' : '<figcaption>${_escape(title)}</figcaption>';
+    final caption = title.trim().isEmpty
+        ? ''
+        : '<figcaption>${_escape(title)}</figcaption>';
     return '<figure>$caption<iframe class="block" data-frame="$id" sandbox="allow-scripts" '
         'srcdoc="${_escape(doc)}"></iframe></figure>';
   }
 
   static final _displayMath = RegExp(r'\$\$[\s\S]+?\$\$');
-  static final _inlineMath = RegExp(r'(?<![\\$])\$(?![\s$])[^\n$]+?(?<![\s\\])\$');
+  static final _inlineMath = RegExp(
+    r'(?<![\\$])\$(?![\s$])[^\n$]+?(?<![\s\\])\$',
+  );
   static final _placeholder = RegExp(r'MATHPLACEHOLDER(\d+)END');
 
   /// Converts Markdown to HTML, keeping `$…$`/`$$…$$` math verbatim so
