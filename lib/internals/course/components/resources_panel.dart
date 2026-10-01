@@ -12,7 +12,9 @@ import '../models/resource.dart';
 import '../stores/elaboration_store.dart';
 import '../stores/lesson_store.dart';
 import '../stores/resources_directory_store.dart';
+import '../../sync/stores/remote_lesson_store.dart';
 import 'resource_card.dart';
+import 'resource_cloud_status.dart';
 
 /// The lesson's "Resources" panel: an "Add resource" button and the list of
 /// uploaded resources, one of which may be selected for preview.
@@ -93,6 +95,11 @@ class _ResourcesPanelState extends ConsumerState<ResourcesPanel> {
       await ref.read(resourceFileStorageProvider)?.deleteFile(resource);
       widget.lesson.removeResource(resource.id);
       await ref.read(lessonStoreProvider.notifier).saveLesson(widget.lesson);
+      unawaited(
+        ref
+            .read(remoteLessonStoreProvider.notifier)
+            .removeResource(widget.lesson.id, resource.id),
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -147,6 +154,10 @@ class _ResourcesPanelState extends ConsumerState<ResourcesPanel> {
                   selected: resource.id == widget.selectedResourceId,
                   onTap: () => widget.onSelectResource(resource.id),
                   onDelete: () => _deleteResource(resource),
+                  cloudStatus: ResourceCloudStatus(
+                    lesson: lesson,
+                    resource: resource,
+                  ),
                   onContinue: () => ref
                       .read(elaborationStoreProvider.notifier)
                       .start(lesson, resource),

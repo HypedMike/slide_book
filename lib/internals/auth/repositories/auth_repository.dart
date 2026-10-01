@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../user/models/user.dart';
@@ -33,6 +34,27 @@ class AuthRepository {
       password: password,
     );
   }
+
+  /// Opens Google's sign-in (a popup on web, the platform's own flow
+  /// elsewhere) and signs into Firebase with the result.
+  Future<void> signInWithGoogle() async {
+    final provider = fb.GoogleAuthProvider();
+    if (kIsWeb) {
+      await _auth!.signInWithPopup(provider);
+    } else {
+      await _auth!.signInWithProvider(provider);
+    }
+  }
+
+  /// Whether [error] is just the user closing the Google sign-in window.
+  static bool isCancellation(Object error) =>
+      error is fb.FirebaseAuthException &&
+      const {
+        'popup-closed-by-user',
+        'cancelled-popup-request',
+        'canceled',
+        'web-context-canceled',
+      }.contains(error.code);
 
   Future<void> signOut() => _auth!.signOut();
 

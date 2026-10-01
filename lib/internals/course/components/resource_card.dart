@@ -16,6 +16,7 @@ class ResourceCard extends ConsumerWidget {
     this.onTap,
     this.onContinue,
     this.onDelete,
+    this.cloudStatus,
   });
 
   final Resource resource;
@@ -27,6 +28,9 @@ class ResourceCard extends ConsumerWidget {
 
   /// Removes the resource. When null, the options button is hidden.
   final VoidCallback? onDelete;
+
+  /// Shown after the status label: whether the summary is in the cloud.
+  final Widget? cloudStatus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,6 +86,10 @@ class ResourceCard extends ConsumerWidget {
                         if (resource.canContinue) ...[
                           const SizedBox(width: 6),
                           DSTextButton(label: 'Continue', small: true, onPressed: onContinue),
+                        ],
+                        if (cloudStatus != null) ...[
+                          const SizedBox(width: 8),
+                          cloudStatus!,
                         ],
                       ],
                     ),

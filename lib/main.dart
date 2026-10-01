@@ -6,7 +6,7 @@ import 'package:slide_book/firebase_options.dart';
 import 'package:slide_book/router.dart';
 
 import 'internals/auth/repositories/auth_repository.dart';
-import 'internals/sync/services/lesson_sync_service.dart';
+import 'internals/sync/stores/remote_lesson_store.dart';
 
 import 'internals/course/repositories/course_repository.dart';
 import 'internals/course/repositories/lesson_repository.dart';
@@ -96,7 +96,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeStoreProvider);
-    ref.watch(lessonSyncProvider);
+    ref.watch(cloudSyncProvider);
     return MaterialApp(
       title: 'Anchor',
       themeMode: themeMode,

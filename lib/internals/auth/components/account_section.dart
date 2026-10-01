@@ -59,6 +59,22 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authRepositoryProvider).signInWithGoogle();
+    } catch (e) {
+      if (mounted && !AuthRepository.isCancellation(e)) {
+        setState(() => _error = AuthRepository.describeError(e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _signOut() async {
     try {
       await ref.read(authRepositoryProvider).signOut();
@@ -96,7 +112,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
             ),
           ),
           const SizedBox(height: 4),
-          Text('Lesson summaries are also saved to your account.', style: caption),
+          Text('Lesson summaries can be saved to your account.', style: caption),
           const SizedBox(height: 12),
           DSButton(label: 'Sign out', outlined: true, onPressed: _signOut),
         ],
@@ -106,7 +122,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Sign in to also save lesson summaries to the cloud.',
+            'Sign in to save lesson summaries to the cloud.',
             style: caption,
           ),
           const SizedBox(height: 12),
@@ -153,6 +169,13 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
                       }),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          DSButton(
+            label: 'Continue with Google',
+            leadingIcon: Icons.login,
+            outlined: true,
+            onPressed: _busy ? null : _signInWithGoogle,
           ),
         ],
       );
