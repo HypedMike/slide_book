@@ -1,7 +1,12 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:slide_book/firebase_options.dart';
 import 'package:slide_book/router.dart';
+
+import 'internals/auth/repositories/auth_repository.dart';
+import 'internals/sync/services/lesson_sync_service.dart';
 
 import 'internals/course/repositories/course_repository.dart';
 import 'internals/course/repositories/lesson_repository.dart';
@@ -18,6 +23,20 @@ import 'internals/storage/local_storage.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final localStorage = await LocalStorage.create();
+
+  // Firebase powers optional login + cloud sync. Without keys (see
+  // DefaultFirebaseOptions) the app just runs fully offline.
+  var firebaseAvailable = false;
+  if (DefaultFirebaseOptions.isConfigured) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      firebaseAvailable = true;
+    } catch (e) {
+      debugPrint('Firebase initialization failed: $e');
+    }
+  }
 
   // SQLite has no web backend, so the browser build persists through
   // IndexedDB instead; every other platform uses real SQLite on disk.
@@ -57,6 +76,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         localStorageProvider.overrideWithValue(localStorage),
+        firebaseAvailableProvider.overrideWithValue(firebaseAvailable),
         appDatabaseProvider.overrideWithValue(database),
         courseRepositoryProvider.overrideWithValue(courseRepository),
         lessonRepositoryProvider.overrideWithValue(lessonRepository),
@@ -76,6 +96,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeStoreProvider);
+    ref.watch(lessonSyncProvider);
     return MaterialApp(
       title: 'Anchor',
       themeMode: themeMode,

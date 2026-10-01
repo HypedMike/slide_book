@@ -7,6 +7,7 @@ import '../../ai/providers/anthropic_provider.dart';
 import '../../ai/providers/claude_code_provider.dart';
 import '../../ai/providers/gemini_provider.dart';
 import '../../ai/providers/openai_provider.dart';
+import '../../auth/components/account_section.dart';
 import '../../course/services/elaboration_prompts.dart';
 import '../../shared/components/ds_buttons.dart';
 import '../../shared/components/ds_inputs.dart';
@@ -162,6 +163,10 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
             ),
             const SizedBox(height: 20),
             if (_tab == SettingsTab.general) ...[
+              const AccountSection(),
+              const SizedBox(height: 24),
+              const DSDivider(),
+              const SizedBox(height: 20),
               DSSectionLabel('Appearance'),
               const SizedBox(height: 12),
               SizedBox(
