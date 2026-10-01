@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import '../../ai/models/ai_attachment.dart';
 import '../../ai/models/ai_cancellation.dart';
 import '../../ai/models/ai_message.dart';
+import '../../ai/models/prompt_kind.dart';
 import '../../ai/providers/ai_provider.dart';
 import '../models/elaboration_block.dart';
 import '../models/resource.dart';
@@ -26,9 +27,12 @@ class ElaborationFormatException implements Exception {
 /// then [section] for every planned section. Stateless; persistence and
 /// progress are handled by `ElaborationStore`.
 class ResourceElaborator {
-  ResourceElaborator(this._provider);
+  ResourceElaborator(this._provider, {this.prompts = const {}});
 
   final AiChatProvider _provider;
+
+  /// Custom prompt templates; kinds without an entry use the defaults.
+  final Map<PromptKind, String> prompts;
 
   static const _mimeTypes = {
     '.pdf': 'application/pdf',
@@ -56,9 +60,15 @@ class ResourceElaborator {
     AiCancellation? cancellation,
   }) async {
     final json = await _requestJson(
-      systemPrompt: ElaborationPrompts.outlineSystemPrompt(language),
+      systemPrompt: ElaborationPrompts.outlineSystemPrompt(
+        language,
+        template: prompts[PromptKind.outlineSystem],
+      ),
       message: AiMessage.user(
-        ElaborationPrompts.outlineUserPrompt(source.name),
+        ElaborationPrompts.outlineUserPrompt(
+          source.name,
+          template: prompts[PromptKind.outlineUser],
+        ),
         attachments: [source],
       ),
       cancellation: cancellation,
@@ -74,9 +84,17 @@ class ResourceElaborator {
     AiCancellation? cancellation,
   }) async {
     final json = await _requestJson(
-      systemPrompt: ElaborationPrompts.sectionSystemPrompt(elaboration.language),
+      systemPrompt: ElaborationPrompts.sectionSystemPrompt(
+        elaboration.language,
+        template: prompts[PromptKind.sectionSystem],
+      ),
       message: AiMessage.user(
-        ElaborationPrompts.sectionUserPrompt(source.name, elaboration, index),
+        ElaborationPrompts.sectionUserPrompt(
+          source.name,
+          elaboration,
+          index,
+          template: prompts[PromptKind.sectionUser],
+        ),
         attachments: [source],
       ),
       cancellation: cancellation,
