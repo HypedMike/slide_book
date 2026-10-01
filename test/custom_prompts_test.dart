@@ -52,5 +52,13 @@ void main() {
       expect(restored.promptFor(PromptKind.sectionUser), isNull);
       expect(restored.promptFor(PromptKind.outlineSystem), isNull);
     });
+
+    test('parallel requests default to 3, round-trip and stay in range', () {
+      expect(const AppSettings().parallelRequests, 3);
+      expect(AppSettings.fromJson(const AppSettings(parallelRequests: 5).toJson()).parallelRequests, 5);
+      expect(AppSettings.fromJson({'parallelRequests': 99}).parallelRequests, maxParallelRequests);
+      expect(AppSettings.fromJson({'parallelRequests': 0}).parallelRequests, minParallelRequests);
+      expect(AppSettings.fromJson({}).parallelRequests, 3);
+    });
   });
 }

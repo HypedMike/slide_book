@@ -50,6 +50,7 @@ class SettingsView extends ConsumerStatefulWidget {
 class _SettingsViewState extends ConsumerState<SettingsView> {
   late AiProviderKind _provider;
   late String _language;
+  late int _parallelRequests;
   late final TextEditingController _apiKey;
   late final TextEditingController _model;
   late final Map<AiProviderKind, String> _models;
@@ -82,6 +83,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     final settings = ref.read(settingsStoreProvider);
     _provider = settings.provider;
     _language = settings.outputLanguage;
+    _parallelRequests = settings.parallelRequests;
     _apiKey = TextEditingController(text: settings.apiKey);
     _models = {...settings.models};
     _model = TextEditingController(text: _models[_provider] ?? '');
@@ -113,6 +115,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
         provider: _provider,
         apiKey: _apiKey.text.trim(),
         outputLanguage: _language,
+        parallelRequests: _parallelRequests,
         models: _models,
         prompts: {
           // Only store prompts that differ from the built-in default, so
@@ -210,6 +213,21 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                 value: _language,
                 options: outputLanguages,
                 onChanged: (v) => setState(() => _language = v),
+              ),
+              const SizedBox(height: 14),
+              DSSelect(
+                label: 'Parallel requests',
+                value: '$_parallelRequests',
+                options: [
+                  for (var n = minParallelRequests; n <= maxParallelRequests; n++) '$n',
+                ],
+                onChanged: (v) => setState(() => _parallelRequests = int.parse(v)),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'How many lesson sections are written at the same time. '
+                'Higher is faster, but may hit rate limits.',
+                style: dsText(weight: FontWeight.w500, size: 12, color: colors.labelAssistive),
               ),
               const SizedBox(height: 24),
               const DSDivider(),

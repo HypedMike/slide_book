@@ -142,11 +142,18 @@ void main() {
     late Resource resource;
     late _MemoryLessonRepository repository;
 
-    Future<ProviderContainer> makeContainer(_FakeProvider provider) async {
+    Future<ProviderContainer> makeContainer(
+      _FakeProvider provider, {
+      int parallelRequests = 1,
+    }) async {
       SharedPreferences.setMockInitialValues({});
       final storage = await LocalStorage.create();
       await SettingsRepository(storage).saveSettings(
-        const AppSettings(apiKey: 'key', outputLanguage: 'Italian'),
+        AppSettings(
+          apiKey: 'key',
+          outputLanguage: 'Italian',
+          parallelRequests: parallelRequests,
+        ),
       );
       final container = ProviderContainer(
         overrides: [
@@ -219,6 +226,40 @@ void main() {
       expect(resource.status, ResourceStatus.ready);
       expect(provider.calls, hasLength(4), reason: 'the outline is not redone');
       expect((resource.elaboration!.sections[1].blocks!.first as MarkdownBlock).markdown, 'two');
+    });
+
+    test('writes up to the configured number of sections at once', () async {
+      final held = [for (var i = 0; i < 4; i++) Completer<String>()];
+      final provider = _FakeProvider([_outline(['A', 'B', 'C', 'D']), ...held]);
+      final container = await makeContainer(provider, parallelRequests: 3);
+
+      final run = container.read(elaborationStoreProvider.notifier).start(lesson, resource);
+      while (provider.calls.length < 4) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(provider.calls, hasLength(4), reason: 'outline + 3 in flight, the 4th waits');
+      expect(container.read(elaborationStoreProvider)['r1']!.concurrency, 3);
+
+      held[0].complete(_section('a'));
+      while (provider.calls.length < 5) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      for (final c in held.skip(1)) {
+        c.complete(_section('x'));
+      }
+      await run;
+
+      expect(resource.status, ResourceStatus.ready);
+      expect(resource.elaboration!.isComplete, isTrue);
+    });
+
+    test('a failing section is reported once the others have finished', () async {
+      final provider = _FakeProvider([_outline(['A', 'B']), 'not json', 'still not json', _section('b')]);
+      final container = await makeContainer(provider, parallelRequests: 2);
+      await container.read(elaborationStoreProvider.notifier).start(lesson, resource);
+
+      expect(resource.status, ResourceStatus.error);
     });
 
     test('a failure is reported on the resource', () async {

@@ -14,6 +14,10 @@ const outputLanguages = [
   'Chinese',
 ];
 
+/// Bounds for [AppSettings.parallelRequests].
+const minParallelRequests = 1;
+const maxParallelRequests = 8;
+
 /// The user's AI and generation preferences.
 class AppSettings {
   const AppSettings({
@@ -22,6 +26,7 @@ class AppSettings {
     this.outputLanguage = 'English',
     this.models = const {},
     this.prompts = const {},
+    this.parallelRequests = 3,
   });
 
   final AiProviderKind provider;
@@ -46,6 +51,10 @@ class AppSettings {
     return prompt.trim().isEmpty ? null : prompt;
   }
 
+  /// How many AI requests (lesson sections) run at the same time, between
+  /// [minParallelRequests] and [maxParallelRequests].
+  final int parallelRequests;
+
   /// The model to use for [kind], or `null` for the provider's default.
   String? modelFor(AiProviderKind kind) {
     final model = models[kind]?.trim() ?? '';
@@ -65,6 +74,7 @@ class AppSettings {
     String? outputLanguage,
     Map<AiProviderKind, String>? models,
     Map<PromptKind, String>? prompts,
+    int? parallelRequests,
   }) {
     return AppSettings(
       provider: provider ?? this.provider,
@@ -72,6 +82,7 @@ class AppSettings {
       outputLanguage: outputLanguage ?? this.outputLanguage,
       models: models ?? this.models,
       prompts: prompts ?? this.prompts,
+      parallelRequests: parallelRequests ?? this.parallelRequests,
     );
   }
 
@@ -103,6 +114,10 @@ class AppSettings {
           : defaults.outputLanguage,
       models: models,
       prompts: prompts,
+      parallelRequests: switch (json['parallelRequests']) {
+        final int n => n.clamp(minParallelRequests, maxParallelRequests),
+        _ => defaults.parallelRequests,
+      },
     );
   }
 
@@ -112,6 +127,7 @@ class AppSettings {
       'apiKey': apiKey,
       'outputLanguage': outputLanguage,
       'models': {for (final e in models.entries) e.key.name: e.value},
+      'parallelRequests': parallelRequests,
       'prompts': {for (final e in prompts.entries) e.key.name: e.value},
     };
   }

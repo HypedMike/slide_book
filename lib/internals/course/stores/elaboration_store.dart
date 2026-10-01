@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/models/ai_cancellation.dart';
@@ -23,6 +25,7 @@ import 'resources_directory_store.dart';
 /// [start], which only generates what is missing.
 class ElaborationStore extends Notifier<Map<String, ElaborationProgress>> {
   final _cancellations = <String, AiCancellation>{};
+  Future<void> _saveQueue = Future.value();
 
   @override
   Map<String, ElaborationProgress> build() => const {};
@@ -128,33 +131,72 @@ class ElaborationStore extends Notifier<Map<String, ElaborationProgress>> {
       ),
     );
 
-    for (final (index, section) in elaboration.sections.indexed) {
-      if (section.isGenerated) continue;
-      cancellation.throwIfCancelled();
+    final pending = [
+      for (final (index, section) in elaboration.sections.indexed)
+        if (!section.isGenerated) index,
+    ];
+    final lessonPlan = elaboration;
+    final concurrency = math.max(1, math.min(settings.parallelRequests, pending.length));
+    _updateProgress(resource.id, (p) => p.copyWith(concurrency: concurrency));
+
+    // Up to `concurrency` workers pull sections off the queue, so a new
+    // section starts as soon as any request finishes. A failure stops the
+    // queue; requests already in flight still finish and are saved, so a
+    // later run only generates what is missing.
+    final queue = pending.iterator;
+    final writing = <int>{};
+    Object? failure;
+
+    void showWriting() {
+      final indexes = writing.toList()..sort();
+      final total = lessonPlan.sections.length;
       _updateProgress(
         resource.id,
         (p) => p.copyWith(
-          currentStep:
-              'Writing section ${index + 1} of ${elaboration!.sections.length}: ${section.title}',
-        ),
-      );
-      final sectionStart = DateTime.now();
-      section.blocks = await elaborator.section(
-        source: source,
-        elaboration: elaboration,
-        index: index,
-        cancellation: cancellation,
-      );
-      final took = DateTime.now().difference(sectionStart);
-      await _save(lesson, resource);
-      _updateProgress(
-        resource.id,
-        (p) => p.copyWith(
-          completedSteps: p.completedSteps + 1,
-          sectionDurations: [...p.sectionDurations, took],
+          currentStep: indexes.length == 1
+              ? 'Writing section ${indexes.single + 1} of $total: ${lessonPlan.sections[indexes.single].title}'
+              : 'Writing sections ${indexes.map((i) => i + 1).join(', ')} of $total',
         ),
       );
     }
+
+    Future<void> worker() async {
+      while (failure == null && !cancellation.isCancelled && queue.moveNext()) {
+        final index = queue.current;
+        final section = lessonPlan.sections[index];
+        writing.add(index);
+        showWriting();
+        final sectionStart = DateTime.now();
+        try {
+          section.blocks = await elaborator.section(
+            source: source,
+            elaboration: lessonPlan,
+            index: index,
+            cancellation: cancellation,
+          );
+          final took = DateTime.now().difference(sectionStart);
+          await _save(lesson, resource);
+          _updateProgress(
+            resource.id,
+            (p) => p.copyWith(
+              completedSteps: p.completedSteps + 1,
+              sectionDurations: [...p.sectionDurations, took],
+            ),
+          );
+        } catch (e) {
+          // Once cancelled, errors are just the aborted requests failing.
+          if (!cancellation.isCancelled) failure ??= e;
+        } finally {
+          writing.remove(index);
+          if (writing.isNotEmpty) showWriting();
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < concurrency; i++) worker()]);
+    final error = failure;
+    if (error != null) throw error;
+    cancellation.throwIfCancelled();
   }
 
   /// Persists [lesson], unless it or [resource] was deleted meanwhile (in
@@ -165,7 +207,12 @@ class ElaborationStore extends Notifier<Map<String, ElaborationProgress>> {
       _cancellations[resource.id]?.cancel();
       return;
     }
-    await ref.read(lessonStoreProvider.notifier).saveLesson(lesson);
+    // Parallel section writers save one after another.
+    final next = _saveQueue.then(
+      (_) => ref.read(lessonStoreProvider.notifier).saveLesson(lesson),
+    );
+    _saveQueue = next.catchError((_) {});
+    await next;
   }
 
   void _setProgress(String resourceId, ElaborationProgress progress) {
