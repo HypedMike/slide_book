@@ -5,6 +5,9 @@ on:
     branches:
       - release
 
+permissions:
+  contents: write
+
 jobs:
   build_macos:
     runs-on: macos-latest
@@ -29,3 +32,11 @@ jobs:
         with:
           name: slide_book-macos
           path: slide_book-macos.zip
+
+      - name: Upload to GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: macos-build-${{ github.run_number }}
+          name: macOS build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: slide_book-macos.zip
