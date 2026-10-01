@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/models/ai_cancellation.dart';
+import '../../ai/models/prompt_kind.dart';
 import '../../ai/providers/ai_provider.dart';
 import '../../ai/stores/ai_chat_provider_store.dart';
 import '../../settings/stores/settings_store.dart';
@@ -94,13 +95,20 @@ class ElaborationStore extends Notifier<Map<String, ElaborationProgress>> {
     }
     cancellation.throwIfCancelled();
 
-    final elaborator = ResourceElaborator(provider);
+    final settings = ref.read(settingsStoreProvider);
+    final elaborator = ResourceElaborator(
+      provider,
+      prompts: {
+        for (final kind in PromptKind.values)
+          if (settings.promptFor(kind) case final prompt?) kind: prompt,
+      },
+    );
     final source = ResourceElaborator.attachmentFor(resource, bytes);
 
     var elaboration = resource.elaboration;
     if (elaboration == null || elaboration.sections.isEmpty) {
       _updateProgress(resource.id, (p) => p.copyWith(currentStep: 'Planning the lesson'));
-      final language = ref.read(settingsStoreProvider).outputLanguage;
+      final language = settings.outputLanguage;
       final sections = await elaborator.outline(
         source: source,
         language: language,

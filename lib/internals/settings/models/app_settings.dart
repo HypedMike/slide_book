@@ -1,3 +1,4 @@
+import '../../ai/models/prompt_kind.dart';
 import '../../ai/providers/ai_provider.dart';
 
 /// Languages the AI can be asked to write lessons in.
@@ -20,6 +21,7 @@ class AppSettings {
     this.apiKey = '',
     this.outputLanguage = 'English',
     this.models = const {},
+    this.prompts = const {},
   });
 
   final AiProviderKind provider;
@@ -33,6 +35,16 @@ class AppSettings {
   /// Model name chosen for each provider. Providers without an entry (or
   /// with a blank one) use their default model.
   final Map<AiProviderKind, String> models;
+
+  /// Customized prompt templates. Prompts without an entry use their
+  /// built-in default.
+  final Map<PromptKind, String> prompts;
+
+  /// The custom template for [kind], or `null` to use the default.
+  String? promptFor(PromptKind kind) {
+    final prompt = prompts[kind] ?? '';
+    return prompt.trim().isEmpty ? null : prompt;
+  }
 
   /// The model to use for [kind], or `null` for the provider's default.
   String? modelFor(AiProviderKind kind) {
@@ -52,12 +64,14 @@ class AppSettings {
     String? apiKey,
     String? outputLanguage,
     Map<AiProviderKind, String>? models,
+    Map<PromptKind, String>? prompts,
   }) {
     return AppSettings(
       provider: provider ?? this.provider,
       apiKey: apiKey ?? this.apiKey,
       outputLanguage: outputLanguage ?? this.outputLanguage,
       models: models ?? this.models,
+      prompts: prompts ?? this.prompts,
     );
   }
 
@@ -73,6 +87,14 @@ class AppSettings {
         if (value is String) models[kind] = value;
       }
     }
+    final rawPrompts = json['prompts'];
+    final prompts = <PromptKind, String>{};
+    if (rawPrompts is Map) {
+      for (final kind in PromptKind.values) {
+        final value = rawPrompts[kind.name];
+        if (value is String && value.trim().isNotEmpty) prompts[kind] = value;
+      }
+    }
     return AppSettings(
       provider: provider ?? defaults.provider,
       apiKey: json['apiKey'] as String? ?? defaults.apiKey,
@@ -80,6 +102,7 @@ class AppSettings {
           ? language!
           : defaults.outputLanguage,
       models: models,
+      prompts: prompts,
     );
   }
 
@@ -89,6 +112,7 @@ class AppSettings {
       'apiKey': apiKey,
       'outputLanguage': outputLanguage,
       'models': {for (final e in models.entries) e.key.name: e.value},
+      'prompts': {for (final e in prompts.entries) e.key.name: e.value},
     };
   }
 }
