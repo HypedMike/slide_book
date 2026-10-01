@@ -1,0 +1,31 @@
+name: Build macOS app on release
+
+on:
+  push:
+    branches:
+      - release
+
+jobs:
+  build_macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter build macos --release
+
+      - name: Package app
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --sequesterRsrc --keepParent slide_book.app "$GITHUB_WORKSPACE/slide_book-macos.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slide_book-macos
+          path: slide_book-macos.zip
