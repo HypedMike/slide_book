@@ -8,5 +8,9 @@ import '../providers/ai_provider.dart';
 final aiChatProviderProvider = Provider<AiChatProvider?>((ref) {
   final settings = ref.watch(settingsStoreProvider);
   if (!settings.isAiConfigured) return null;
-  return createAiProvider(settings.provider, apiKey: settings.apiKey.trim());
+  return createAiProvider(
+    settings.provider,
+    apiKey: settings.apiKey.trim(),
+    model: settings.modelFor(settings.provider),
+  );
 });
