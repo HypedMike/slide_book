@@ -19,6 +19,7 @@ class AppSettings {
     this.provider = AiProviderKind.anthropic,
     this.apiKey = '',
     this.outputLanguage = 'English',
+    this.models = const {},
   });
 
   final AiProviderKind provider;
@@ -28,6 +29,16 @@ class AppSettings {
 
   /// Language lessons are written in, one of [outputLanguages].
   final String outputLanguage;
+
+  /// Model name chosen for each provider. Providers without an entry (or
+  /// with a blank one) use their default model.
+  final Map<AiProviderKind, String> models;
+
+  /// The model to use for [kind], or `null` for the provider's default.
+  String? modelFor(AiProviderKind kind) {
+    final model = models[kind]?.trim() ?? '';
+    return model.isEmpty ? null : model;
+  }
 
   bool get hasApiKey => apiKey.trim().isNotEmpty;
 
@@ -40,11 +51,13 @@ class AppSettings {
     AiProviderKind? provider,
     String? apiKey,
     String? outputLanguage,
+    Map<AiProviderKind, String>? models,
   }) {
     return AppSettings(
       provider: provider ?? this.provider,
       apiKey: apiKey ?? this.apiKey,
       outputLanguage: outputLanguage ?? this.outputLanguage,
+      models: models ?? this.models,
     );
   }
 
@@ -52,12 +65,21 @@ class AppSettings {
     const defaults = AppSettings();
     final provider = AiProviderKind.values.asNameMap()[json['provider']];
     final language = json['outputLanguage'] as String?;
+    final rawModels = json['models'];
+    final models = <AiProviderKind, String>{};
+    if (rawModels is Map) {
+      for (final kind in AiProviderKind.values) {
+        final value = rawModels[kind.name];
+        if (value is String) models[kind] = value;
+      }
+    }
     return AppSettings(
       provider: provider ?? defaults.provider,
       apiKey: json['apiKey'] as String? ?? defaults.apiKey,
       outputLanguage: outputLanguages.contains(language)
           ? language!
           : defaults.outputLanguage,
+      models: models,
     );
   }
 
@@ -66,6 +88,7 @@ class AppSettings {
       'provider': provider.name,
       'apiKey': apiKey,
       'outputLanguage': outputLanguage,
+      'models': {for (final e in models.entries) e.key.name: e.value},
     };
   }
 }
