@@ -28,8 +28,18 @@ class Sidebar extends ConsumerWidget {
       ),
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Align(
+              alignment: expanded ? Alignment.centerRight : Alignment.center,
+              child: DSIconButton(
+                icon: expanded ? Icons.chevron_left : Icons.chevron_right,
+                onPressed: () =>
+                    ref.read(sidebarCollapsedStoreProvider.notifier).toggle(),
+              ),
+            ),
+          ),
           if (expanded) ...[
-            const SizedBox(height: 30),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),

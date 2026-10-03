@@ -8,10 +8,12 @@ import '../../ai/providers/claude_code_provider.dart';
 import '../../ai/providers/gemini_provider.dart';
 import '../../ai/providers/openai_provider.dart';
 import '../../course/services/elaboration_prompts.dart';
+import '../../shared/components/ds_back_top_bar.dart';
 import '../../shared/components/ds_buttons.dart';
 import '../../shared/components/ds_inputs.dart';
 import '../../shared/components/ds_misc.dart';
 import '../../shared/components/ds_section_label.dart';
+import '../../shared/layout/main_layout.dart';
 import '../../shared/theme/app_tokens.dart';
 import '../../shared/theme/theme_mode_store.dart';
 import '../components/claude_code_status_row.dart';
@@ -90,7 +92,9 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     _prompts = {
       for (final kind in PromptKind.values)
         kind: TextEditingController(
-          text: settings.promptFor(kind) ?? ElaborationPrompts.defaultTemplate(kind),
+          text:
+              settings.promptFor(kind) ??
+              ElaborationPrompts.defaultTemplate(kind),
         ),
     };
     if (_provider == AiProviderKind.claudeCode) {
@@ -110,24 +114,26 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
 
   Future<void> _save() async {
     _models[_provider] = _model.text.trim();
-    await ref.read(settingsStoreProvider.notifier).save(
-      AppSettings(
-        provider: _provider,
-        apiKey: _apiKey.text.trim(),
-        outputLanguage: _language,
-        parallelRequests: _parallelRequests,
-        models: _models,
-        prompts: {
-          // Only store prompts that differ from the built-in default, so
-          // untouched ones keep following future improvements to it.
-          for (final e in _prompts.entries)
-            if (e.value.text.trim().isNotEmpty &&
-                e.value.text.trim() !=
-                    ElaborationPrompts.defaultTemplate(e.key).trim())
-              e.key: e.value.text,
-        },
-      ),
-    );
+    await ref
+        .read(settingsStoreProvider.notifier)
+        .save(
+          AppSettings(
+            provider: _provider,
+            apiKey: _apiKey.text.trim(),
+            outputLanguage: _language,
+            parallelRequests: _parallelRequests,
+            models: _models,
+            prompts: {
+              // Only store prompts that differ from the built-in default, so
+              // untouched ones keep following future improvements to it.
+              for (final e in _prompts.entries)
+                if (e.value.text.trim().isNotEmpty &&
+                    e.value.text.trim() !=
+                        ElaborationPrompts.defaultTemplate(e.key).trim())
+                  e.key: e.value.text,
+            },
+          ),
+        );
     if (mounted) {
       ScaffoldMessenger.of(
         context,
@@ -140,124 +146,157 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     final colors = ref.watch(appColorsProvider);
     final themeMode = ref.watch(themeModeStoreProvider);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Settings',
-              style: dsText(weight: FontWeight.w700, size: 24, height: 1.3, color: colors.labelStrong),
-            ),
-            const SizedBox(height: 24),
-            DSTabBar<SettingsTab>(
-              items: const [
-                (SettingsTab.general, 'General'),
-                (SettingsTab.ai, 'AI'),
-              ],
-              value: _tab,
-              onChanged: (tab) => setState(() => _tab = tab),
-            ),
-            const SizedBox(height: 20),
-            if (_tab == SettingsTab.general) ...[
-              DSSectionLabel('Appearance'),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: 260,
-                child: DSSegmentedControl<ThemeMode>(
-                  items: const [(ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark')],
-                  value: themeMode,
-                  onChanged: (_) => ref.read(themeModeStoreProvider.notifier).toggle(),
+    return MainLayout(
+      showSidebar: false,
+      topBar: const DSBackTopBar(),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Settings',
+                style: dsText(
+                  weight: FontWeight.w700,
+                  size: 24,
+                  height: 1.3,
+                  color: colors.labelStrong,
                 ),
               ),
-            ] else ...[
-              DSSectionLabel('Provider'),
-              const SizedBox(height: 12),
-              DSSelect(
-                label: 'Provider',
-                value: _providerLabels[_provider]!,
-                options: AiProviderKind.values.map((k) => _providerLabels[k]!).toList(),
-                onChanged: (label) => _selectProvider(
-                  _providerLabels.entries.firstWhere((e) => e.value == label).key,
-                ),
+              const SizedBox(height: 24),
+              DSTabBar<SettingsTab>(
+                items: const [
+                  (SettingsTab.general, 'General'),
+                  (SettingsTab.ai, 'AI'),
+                ],
+                value: _tab,
+                onChanged: (tab) => setState(() => _tab = tab),
               ),
-              const SizedBox(height: 14),
-              if (_provider == AiProviderKind.claudeCode)
-                ClaudeCodeStatusRow(status: _claudeCodeStatus ?? ClaudeCodeStatus.checking)
-              else
-                DSTextField(
-                  label: 'API key',
-                  hint: 'sk-••••••••••••',
-                  controller: _apiKey,
-                  obscure: !_apiKeyVisible,
-                  trailing: TextButton(
-                    onPressed: () => setState(() => _apiKeyVisible = !_apiKeyVisible),
-                    child: Text(_apiKeyVisible ? 'Hide' : 'Show'),
+              const SizedBox(height: 20),
+              if (_tab == SettingsTab.general) ...[
+                DSSectionLabel('Appearance'),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: 260,
+                  child: DSSegmentedControl<ThemeMode>(
+                    items: const [
+                      (ThemeMode.light, 'Light'),
+                      (ThemeMode.dark, 'Dark'),
+                    ],
+                    value: themeMode,
+                    onChanged: (_) =>
+                        ref.read(themeModeStoreProvider.notifier).toggle(),
                   ),
                 ),
-              const SizedBox(height: 14),
-              DSTextField(
-                label: 'Model',
-                hint: _defaultModelHint(_provider),
-                controller: _model,
-              ),
-              const SizedBox(height: 24),
-              const DSDivider(),
-              const SizedBox(height: 20),
-              DSSectionLabel('Generation'),
-              const SizedBox(height: 12),
-              DSSelect(
-                label: 'Output language',
-                value: _language,
-                options: outputLanguages,
-                onChanged: (v) => setState(() => _language = v),
-              ),
-              const SizedBox(height: 14),
-              DSSelect(
-                label: 'Parallel requests',
-                value: '$_parallelRequests',
-                options: [
-                  for (var n = minParallelRequests; n <= maxParallelRequests; n++) '$n',
-                ],
-                onChanged: (v) => setState(() => _parallelRequests = int.parse(v)),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'How many lesson sections are written at the same time. '
-                'Higher is faster, but may hit rate limits.',
-                style: dsText(weight: FontWeight.w500, size: 12, color: colors.labelAssistive),
-              ),
-              const SizedBox(height: 24),
-              const DSDivider(),
-              const SizedBox(height: 20),
-              DSSectionLabel('Prompts'),
-              const SizedBox(height: 4),
-              Text(
-                'The instructions sent to the AI when generating a lesson. '
-                'Keep the requested JSON reply format, or the response '
-                'can’t be read. Changes apply to lessons generated from now on.',
-                style: dsText(weight: FontWeight.w500, size: 12, color: colors.labelAssistive),
-              ),
-              for (final kind in PromptKind.values) ...[
-                const SizedBox(height: 18),
-                PromptEditor(
-                  kind: kind,
-                  controller: _prompts[kind]!,
-                  defaultText: ElaborationPrompts.defaultTemplate(kind),
+              ] else ...[
+                DSSectionLabel('Provider'),
+                const SizedBox(height: 12),
+                DSSelect(
+                  label: 'Provider',
+                  value: _providerLabels[_provider]!,
+                  options: AiProviderKind.values
+                      .map((k) => _providerLabels[k]!)
+                      .toList(),
+                  onChanged: (label) => _selectProvider(
+                    _providerLabels.entries
+                        .firstWhere((e) => e.value == label)
+                        .key,
+                  ),
                 ),
+                const SizedBox(height: 14),
+                if (_provider == AiProviderKind.claudeCode)
+                  ClaudeCodeStatusRow(
+                    status: _claudeCodeStatus ?? ClaudeCodeStatus.checking,
+                  )
+                else
+                  DSTextField(
+                    label: 'API key',
+                    hint: 'sk-••••••••••••',
+                    controller: _apiKey,
+                    obscure: !_apiKeyVisible,
+                    trailing: TextButton(
+                      onPressed: () =>
+                          setState(() => _apiKeyVisible = !_apiKeyVisible),
+                      child: Text(_apiKeyVisible ? 'Hide' : 'Show'),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                DSTextField(
+                  label: 'Model',
+                  hint: _defaultModelHint(_provider),
+                  controller: _model,
+                ),
+                const SizedBox(height: 24),
+                const DSDivider(),
+                const SizedBox(height: 20),
+                DSSectionLabel('Generation'),
+                const SizedBox(height: 12),
+                DSSelect(
+                  label: 'Output language',
+                  value: _language,
+                  options: outputLanguages,
+                  onChanged: (v) => setState(() => _language = v),
+                ),
+                const SizedBox(height: 14),
+                DSSelect(
+                  label: 'Parallel requests',
+                  value: '$_parallelRequests',
+                  options: [
+                    for (
+                      var n = minParallelRequests;
+                      n <= maxParallelRequests;
+                      n++
+                    )
+                      '$n',
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _parallelRequests = int.parse(v)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'How many lesson sections are written at the same time. '
+                  'Higher is faster, but may hit rate limits.',
+                  style: dsText(
+                    weight: FontWeight.w500,
+                    size: 12,
+                    color: colors.labelAssistive,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const DSDivider(),
+                const SizedBox(height: 20),
+                DSSectionLabel('Prompts'),
+                const SizedBox(height: 4),
+                Text(
+                  'The instructions sent to the AI when generating a lesson. '
+                  'Keep the requested JSON reply format, or the response '
+                  'can’t be read. Changes apply to lessons generated from now on.',
+                  style: dsText(
+                    weight: FontWeight.w500,
+                    size: 12,
+                    color: colors.labelAssistive,
+                  ),
+                ),
+                for (final kind in PromptKind.values) ...[
+                  const SizedBox(height: 18),
+                  PromptEditor(
+                    kind: kind,
+                    controller: _prompts[kind]!,
+                    defaultText: ElaborationPrompts.defaultTemplate(kind),
+                  ),
+                ],
               ],
+              const SizedBox(height: 28),
+              Align(
+                alignment: Alignment.centerRight,
+                child: DSButton(label: 'Save changes', onPressed: _save),
+              ),
             ],
-            const SizedBox(height: 28),
-            Align(
-              alignment: Alignment.centerRight,
-              child: DSButton(label: 'Save changes', onPressed: _save),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
-

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../course/models/lesson.dart';
 import '../../../course/stores/course_store.dart';
 import '../../../course/stores/lesson_store.dart';
-import '../../state/navigation_store.dart';
 import '../../theme/app_tokens.dart';
 import '../../theme/theme_mode_store.dart';
 import '../confirm_delete_dialog.dart';
@@ -19,14 +18,11 @@ class LessonItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.watch(appColorsProvider);
-    final isCurrent =
-        ref.watch(navigationStoreProvider) == AppScreen.lesson &&
-        ref.watch(selectedLessonStoreProvider) == lesson.id;
+    final isCurrent = ref.watch(selectedLessonStoreProvider) == lesson.id;
 
     void onLessonTap() {
       ref.read(selectedCourseStoreProvider.notifier).select(courseId);
       ref.read(selectedLessonStoreProvider.notifier).select(lesson.id);
-      ref.read(navigationStoreProvider.notifier).goLesson();
     }
 
     return Material(

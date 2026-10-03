@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../state/navigation_store.dart';
+import '../../../router.dart';
 import '../theme/theme_mode_store.dart';
 import 'ds_buttons.dart';
 import 'ds_inputs.dart';
@@ -45,7 +45,7 @@ class TopBar extends ConsumerWidget {
             DSIconButton(
               icon: Icons.settings_outlined,
               onPressed: () =>
-                  ref.read(navigationStoreProvider.notifier).goSettings(),
+                  Navigator.of(context).pushNamed(AppRoutes.settings),
             ),
             const SizedBox(width: 8),
             const DSAvatar(size: 32),
