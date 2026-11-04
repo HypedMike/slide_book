@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Collapsible } from "@/shared/components/collapsible";
+import { Dialog } from "@/shared/components/dialog";
 import { DeleteButton } from "@/shared/components/delete-button";
 import { TitleDescriptionForm } from "@/shared/components/title-description-form";
 import { deleteCourse, updateCourse } from "../actions/course-actions";
@@ -30,19 +30,19 @@ export async function CourseView({ params }: { params: Promise<{ courseId: strin
           confirmMessage={`Delete "${course.title}" with all its lessons and resources?`}
         />
       </div>
-      <Collapsible summary="Edit course">
+      <Dialog trigger="Edit course">
         <TitleDescriptionForm
           action={updateCourse.bind(null, courseId)}
           submitLabel="Save"
           defaultTitle={course.title}
           defaultDescription={course.description}
         />
-      </Collapsible>
+      </Dialog>
 
       <h2 className="text-lg font-semibold">Lessons</h2>
-      <Collapsible summary="New lesson">
+      <Dialog trigger="New lesson">
         <TitleDescriptionForm action={createLesson.bind(null, courseId)} submitLabel="Create lesson" />
-      </Collapsible>
+      </Dialog>
       {lessons.length === 0 ? (
         <p className="text-zinc-500">No lessons yet.</p>
       ) : (

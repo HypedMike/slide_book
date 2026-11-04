@@ -5,7 +5,7 @@ import type { Lesson } from "../types";
 
 export function LessonListItem({ lesson }: { lesson: Lesson }) {
   return (
-    <li className="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+    <li className="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
       <Link href={`/courses/${lesson.courseId}/lessons/${lesson.id}`} className="min-w-0 flex-1">
         <h3 className="font-medium">{lesson.title}</h3>
         {lesson.description && (

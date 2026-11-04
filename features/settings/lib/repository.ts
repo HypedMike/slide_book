@@ -1,7 +1,8 @@
 import "server-only";
 import { DEFAULT_AI_PROVIDER, isAiProvider } from "@/shared/ai";
 import { getDb, type Database } from "@/shared/db";
-import type { AiSettings } from "../types";
+import type { AiSettings, ThemeSettings } from "../types";
+import { DEFAULT_PRIMARY_COLOR, findPrimaryColor, PRIMARY_COLORS } from "./primary-colors";
 
 const migrated = new WeakSet<Database>();
 
@@ -44,4 +45,16 @@ export function saveAiSettings(settings: AiSettings): void {
     write("ai.provider", settings.provider);
     write("ai.model", settings.model.trim());
   });
+}
+
+export function getThemeSettings(): ThemeSettings {
+  const saved = read("theme.primary");
+  return { primary: findPrimaryColor(saved ?? DEFAULT_PRIMARY_COLOR).id };
+}
+
+export function saveThemeSettings(settings: ThemeSettings): void {
+  if (!PRIMARY_COLORS.some((c) => c.id === settings.primary)) {
+    throw new Error(`Unknown primary color "${settings.primary}"`);
+  }
+  write("theme.primary", settings.primary);
 }
