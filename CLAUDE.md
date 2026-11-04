@@ -1,30 +1,62 @@
-# Component file organization
+# Project conventions
 
-Every widget/component gets its own file — don't define more than one
-public component (or a component plus the enums/helpers it owns) per file.
-A private `State` class for a `StatefulWidget`/`ConsumerStatefulWidget` stays
-in the same file as its widget, same as normal Flutter convention.
+Stack: Next.js (App Router, `app/`), React, TypeScript, Tailwind CSS, pnpm.
 
-Where a component's file goes depends on its size and how domain-specific
-it is:
+## Always use a feature-based architecture
 
-- **`<domain>/views/`** — a screen-level component: something routed to
-  directly (e.g. `LessonView`, `SettingsView`) or otherwise a "big" parent
-  component that composes several smaller ones. Only the view class (plus
-  its private `State`) lives here — extract everything it renders into
-  components.
-- **`<domain>/components/`** — a smaller component that's part of a view,
-  but is specific to that domain: it takes or renders that domain's models
-  (e.g. `Resource`, `Lesson`, `Course`), or otherwise wouldn't make sense
-  reused in an unrelated domain. Example: `course/components/resource_card.dart`.
-- **`shared/components/`** — a smaller component with no domain coupling:
-  it only takes primitives/callbacks and could be dropped into any domain
-  unchanged. These follow the existing `DS`-prefixed naming convention
-  (`DSButton`, `DSTabBar`, `DSSectionLabel`, ...).
+Organize code by **feature (domain)**, not by technical type. Everything a
+feature needs — UI, hooks, server actions, data access, types, utilities —
+lives together in that feature's folder. Never create top-level
+type-based buckets like `components/`, `hooks/`, `utils/`, or `types/` for
+feature-specific code.
 
-An enum that only exists to parameterize one component (e.g. a tab
-selector) lives in that component's file and is exported from there,
-rather than getting a file of its own.
+### Layout
 
-When splitting an existing file, update every call site and re-check for
-now-unused imports in the file you split from.
+```
+app/                         # Routing only: thin route files
+  <route>/page.tsx           #   compose feature views; no business logic
+  layout.tsx
+features/
+  <feature>/                 # e.g. course, lesson, settings, resources
+    views/                   #   screen-level components (what a page renders)
+    components/              #   smaller components specific to this feature
+    hooks/                   #   feature-specific hooks
+    actions/                 #   server actions / API calls for this feature
+    lib/                     #   feature-specific helpers, parsing, prompts
+    types.ts                 #   feature models and types
+    index.ts                 #   public API of the feature (barrel)
+shared/                      # Only code with NO feature/domain coupling
+  components/                #   generic UI primitives (buttons, tabs, ...)
+  hooks/
+  lib/
+```
+
+### Rules
+
+1. **New code goes in a feature.** Before adding a file, decide which
+   feature owns it. If none fits, create a new feature folder rather than
+   dropping it in a shared or global location.
+2. **`app/` stays thin.** Route files (`page.tsx`, `layout.tsx`,
+   `route.ts`) only wire routes to feature views/actions. No business
+   logic or large JSX in them.
+3. **Features expose a public API** via `features/<feature>/index.ts`.
+   Other features and `app/` import from that entry point only — never
+   reach into another feature's internal folders.
+4. **No cross-feature coupling by default.** A feature must not depend on
+   another feature's internals. If two features need the same thing,
+   either go through the owning feature's public API or, if it is truly
+   domain-agnostic, move it to `shared/`.
+5. **`shared/` is for domain-free code only.** If it takes or renders a
+   feature's models, it belongs in that feature. Promote to `shared/` only
+   when a second feature actually needs it and it has no domain coupling.
+6. **One public component per file.** A component's private helpers/enums
+   it exclusively owns may live in the same file.
+   - `views/`: screen-level component that composes smaller ones; extract
+     everything it renders into `components/`.
+   - `components/`: feature-specific pieces.
+   - `shared/components/`: generic, primitive-props-only components.
+7. **Colocate by feature, not by file type.** Keep a feature's types,
+   tests, and styles next to the code they belong to.
+8. **When refactoring or splitting files,** update every import and remove
+   now-unused imports. Don't leave behind re-export shims for moved code
+   unless asked.

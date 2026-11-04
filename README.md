@@ -1,63 +1,36 @@
-# slide_book
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-![slide_book](./images/screen1.png)
+## Getting Started
 
-slide_book turns your course material into study lessons. Organise courses
-and lessons, upload resources (PDFs, images, links), and an AI model
-elaborates each one into a structured summary and interactive exercises,
-next to a preview of the original resource.
+First, run the development server:
 
-## Features
-
-- **Courses and lessons** to organise your material.
-- **Resources**: upload PDFs and images or add links to a lesson.
-- **AI elaboration**: each resource gets a generated summary and
-  questions, with progress, stop and continue controls.
-- **Resource workspace**: Summary, Questions and Preview tabs for the
-  selected resource.
-- **Bring your own model**: OpenAI, Anthropic Claude, Google Gemini, or the
-  local Claude Code CLI.
-- **Local-first storage**: SQLite on desktop/mobile, IndexedDB on the web.
-- **Light and dark themes.**
-
-## Getting started
-
-Requirements: [Flutter](https://docs.flutter.dev/get-started/install) with
-Dart SDK `^3.12.2`.
-
-```sh
-flutter pub get
-flutter run -d macos     # or: windows, linux, ios, android
-./run.sh                 # web: Chrome on port 8080
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-### Configuring the AI provider
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-Open **Settings** in the app, pick a provider, paste its API key and save.
-The Claude Code option needs no key but requires the `claude` CLI to be
-installed and signed in on the machine running the app.
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-## Project structure
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-Code lives under `lib/internals/`, grouped by domain:
+## Learn More
 
-| Folder      | Contents                                                        |
-| ----------- | --------------------------------------------------------------- |
-| `ai/`       | Provider interface and OpenAI, Anthropic, Gemini, Claude Code implementations |
-| `course/`   | Courses, lessons, resources, elaboration, and their views       |
-| `settings/` | Provider, generation and appearance preferences                 |
-| `user/`     | User model and state                                            |
-| `database/` | SQLite and IndexedDB backends behind one `AppDatabase` interface |
-| `storage/`  | Key-value local storage                                         |
-| `shared/`   | Design-system components, theme, layout                         |
+To learn more about Next.js, take a look at the following resources:
 
-Each domain is split into `views/`, `components/`, `models/`,
-`repositories/` and `stores/` (Riverpod). See [CLAUDE.md](./CLAUDE.md) for
-the component file conventions.
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-## Development
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-```sh
-flutter analyze
-flutter test
-```
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
