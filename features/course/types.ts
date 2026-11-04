@@ -54,3 +54,13 @@ export interface StudyMaterial {
   flashcards: Pick<Flashcard, "front" | "back">[];
   exercises: Pick<Exercise, "question" | "answer" | "hint">[];
 }
+
+export type AnswerVerdict = "correct" | "partial" | "incorrect";
+
+export interface AnswerFeedback {
+  verdict: AnswerVerdict;
+  /** What is right, what is wrong or missing. */
+  feedback: string;
+  /** The student's answer rewritten so it is correct and complete. */
+  corrected: string;
+}

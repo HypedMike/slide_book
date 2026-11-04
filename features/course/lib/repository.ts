@@ -178,6 +178,19 @@ export function listExercises(lessonId: string): Exercise[] {
     }));
 }
 
+export function getExercise(exerciseId: string): Exercise | undefined {
+  const r = db().get<Row>("SELECT * FROM exercises WHERE id = ?", [exerciseId]);
+  return (
+    r && {
+      id: r.id as string,
+      lessonId: r.lesson_id as string,
+      question: r.question as string,
+      answer: r.answer as string,
+      hint: r.hint as string,
+    }
+  );
+}
+
 /** Replaces any existing flashcards/exercises for the lesson. */
 export function replaceStudyMaterial(lessonId: string, material: StudyMaterial): void {
   const d = db();
