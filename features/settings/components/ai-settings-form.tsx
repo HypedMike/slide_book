@@ -18,13 +18,17 @@ export function AiSettingsForm() {
             key={p.id}
             className="flex cursor-pointer items-start gap-3 rounded-md border border-line-strong p-3 has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
           >
-            <input type="radio" name="provider" value={p.id} defaultChecked={p.id === settings.provider} className="mt-1 accent-primary" />
+            <input
+              type="radio"
+              name="provider"
+              value={p.id}
+              defaultChecked={p.id === settings.provider}
+              className="mt-1 accent-primary"
+            />
             <span className="flex flex-col gap-0.5">
               <span className="text-sm font-medium">{p.label}</span>
               <span className="text-sm text-muted">{p.description}</span>
-              {!p.configured && (
-                <span className="text-xs text-primary">{p.requiresEnv} is not set on the server.</span>
-              )}
+              {!p.configured && <span className="text-xs text-primary">{p.requiresEnv} is not set on the server.</span>}
             </span>
           </label>
         ))}
@@ -36,9 +40,7 @@ export function AiSettingsForm() {
           name="model"
           defaultValue={settings.model}
           list="ai-models"
-          placeholder={
-            defaultModel ? `Default: ${defaultModel}` : "Leave empty for the provider default"
-          }
+          placeholder={defaultModel ? `Default: ${defaultModel}` : "Leave empty for the provider default"}
           className={inputClass}
         />
         <datalist id="ai-models">
@@ -46,9 +48,7 @@ export function AiSettingsForm() {
             <option key={m} value={m} />
           ))}
         </datalist>
-        <span className="text-xs text-muted">
-          Empty uses the AI_MODEL env var, then the provider default.
-        </span>
+        <span className="text-xs text-muted">Empty uses the AI_MODEL env var, then the provider default.</span>
       </label>
 
       <Button type="submit" className="self-start">

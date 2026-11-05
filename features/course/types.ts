@@ -6,6 +6,10 @@ export interface Course {
   id: string;
   title: string;
   description: string;
+  /** University the course belongs to; used to personalise the AI explanation. */
+  university: string;
+  /** Official course name (the title may be a nickname); used to personalise the AI explanation. */
+  courseName: string;
   createdAt: string;
 }
 
@@ -81,17 +85,9 @@ export interface Exercise {
   completed: boolean;
 }
 
-export interface ExplanationSection {
-  heading: string;
-  body: string;
-  /** Optional code / formula block shown under the body. */
-  code: string;
-  /** Resource citations, e.g. "Function Languages · slides 3–4". */
-  sources: string[];
-}
-
 export interface StudyMaterial {
-  explanation: ExplanationSection[];
+  /** A complete self-contained interactive HTML page (inline CSS/JS), shown in a sandboxed iframe. */
+  explanation: string;
   flashcards: Pick<Flashcard, "front" | "back" | "source">[];
   exercises: Pick<Exercise, "question" | "answer" | "hint" | "visual" | "source">[];
 }

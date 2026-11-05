@@ -43,6 +43,9 @@ function parseFeedback(raw: string): AnswerFeedback {
 export async function checkAnswer(lesson: Lesson, exercise: Exercise, studentAnswer: string): Promise<AnswerFeedback> {
   const answer = studentAnswer.trim();
   if (!answer) throw new Error("Write an answer first.");
-  const raw = await getConfiguredAi().generate(buildPrompt(lesson, exercise, answer), { system: SYSTEM });
+  const raw = await getConfiguredAi("Check answer", { detail: lesson.title }).generate(
+    buildPrompt(lesson, exercise, answer),
+    { system: SYSTEM },
+  );
   return parseFeedback(raw);
 }

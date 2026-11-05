@@ -1,5 +1,5 @@
 import "server-only";
-import type { AiProvider, GenerateOptions } from "./types";
+import type { AiProvider, AiResult, GenerateOptions } from "./types";
 
 export interface AnthropicApiAiConfig {
   /** API key. Default: ANTHROPIC_API_KEY env var. */
@@ -16,7 +16,7 @@ export const ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5";
 export class AnthropicApiAi implements AiProvider {
   constructor(private readonly config: AnthropicApiAiConfig = {}) {}
 
-  async generate(prompt: string, options: GenerateOptions = {}): Promise<string> {
+  async generate(prompt: string, options: GenerateOptions = {}): Promise<AiResult> {
     const apiKey = this.config.apiKey ?? process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
       throw new Error("ANTHROPIC_API_KEY is not set. Add it to .env.local or pick another AI provider in Settings.");
@@ -41,13 +41,30 @@ export class AnthropicApiAi implements AiProvider {
     if (!res.ok) {
       throw new Error(`Anthropic API error ${res.status}: ${(await res.text()).slice(0, 500)}`);
     }
-    const data = (await res.json()) as { content?: { type: string; text?: string }[] };
+    const data = (await res.json()) as {
+      content?: { type: string; text?: string }[];
+      model?: string;
+      usage?: {
+        input_tokens?: number;
+        output_tokens?: number;
+        cache_creation_input_tokens?: number;
+        cache_read_input_tokens?: number;
+      };
+    };
     const text = (data.content ?? [])
       .filter((b) => b.type === "text")
       .map((b) => b.text ?? "")
       .join("")
       .trim();
     if (!text) throw new Error("Anthropic API returned no text");
-    return text;
+    const u = data.usage;
+    return {
+      text,
+      model: data.model,
+      usage: u && {
+        inputTokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
+        outputTokens: u.output_tokens ?? 0,
+      },
+    };
   }
 }

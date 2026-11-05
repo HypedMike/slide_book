@@ -31,7 +31,9 @@ export function ExerciseList({ exercises, practiceHref }: { exercises: Exercise[
               className="flex items-start gap-4 rounded-xl border border-line-soft bg-surface px-5 py-4 text-fg no-underline hover:border-line-strong"
             >
               <span className="w-6 pt-0.5 font-mono text-[13px] text-muted">{String(i + 1).padStart(2, "0")}</span>
-              <span className="line-clamp-3 min-w-0 flex-1 whitespace-pre-wrap text-pretty text-sm text-soft">{e.question}</span>
+              <span className="line-clamp-3 min-w-0 flex-1 whitespace-pre-wrap text-pretty text-sm text-soft">
+                {e.question}
+              </span>
               {e.completed ? (
                 <span className={`${badge} bg-link-soft text-link`}>Done</span>
               ) : i === next ? (

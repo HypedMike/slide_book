@@ -27,7 +27,12 @@ export function LessonListItem({ lesson, number }: { lesson: LessonSummary; numb
                 {progress.flashcardsReviewed}/{progress.flashcardsTotal}
               </span>
             </span>
-            <ProgressBar value={progress.flashcardsReviewed} max={progress.flashcardsTotal} label="Flashcards" size="xs" />
+            <ProgressBar
+              value={progress.flashcardsReviewed}
+              max={progress.flashcardsTotal}
+              label="Flashcards"
+              size="xs"
+            />
           </div>
           <div className="flex flex-[1_1_120px] flex-col gap-1.5">
             <span className="text-[13px] text-muted">
@@ -44,7 +49,18 @@ export function LessonListItem({ lesson, number }: { lesson: LessonSummary; numb
               size="xs"
             />
           </div>
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-muted"
+          >
             <path d="m9 18 6-6-6-6" />
           </svg>
         </div>

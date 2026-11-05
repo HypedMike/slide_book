@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { buttonClass } from "@/shared/lib/styles";
 import { Dialog } from "@/shared/components/dialog";
 import { DeleteButton } from "@/shared/components/delete-button";
 import { TitleDescriptionForm } from "@/shared/components/title-description-form";
@@ -21,8 +22,21 @@ export async function CourseView({ params }: { params: Promise<{ courseId: strin
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-9 px-6 pb-20 pt-8">
-      <Link href="/" className="inline-flex items-center gap-1.5 self-start text-sm text-muted no-underline hover:text-fg">
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-1.5 self-start text-sm text-muted no-underline hover:text-fg"
+      >
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="m15 18-6-6 6-6" />
         </svg>
         All courses
@@ -39,9 +53,21 @@ export async function CourseView({ params }: { params: Promise<{ courseId: strin
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="font-display text-[40px] font-semibold leading-[1.1] tracking-tight">{course.title}</h1>
             <p className="text-muted">
-              {plural(lessons.length, "lesson")} · {plural(sum((l) => l.resourceCount), "resource")} ·{" "}
-              {plural(sum((l) => l.progress.flashcardsTotal), "flashcard")} ·{" "}
-              {plural(sum((l) => l.progress.exercisesTotal), "exercise")}
+              {plural(lessons.length, "lesson")} ·{" "}
+              {plural(
+                sum((l) => l.resourceCount),
+                "resource",
+              )}{" "}
+              ·{" "}
+              {plural(
+                sum((l) => l.progress.flashcardsTotal),
+                "flashcard",
+              )}{" "}
+              ·{" "}
+              {plural(
+                sum((l) => l.progress.exercisesTotal),
+                "exercise",
+              )}
             </p>
             {course.description && <p className="text-muted">{course.description}</p>}
           </div>
@@ -55,6 +81,9 @@ export async function CourseView({ params }: { params: Promise<{ courseId: strin
               defaultDescription={course.description}
             />
           </Dialog>
+          <Link href={`/courses/${courseId}/settings`} className={buttonClass("secondary")}>
+            Course settings
+          </Link>
           <DeleteButton
             action={deleteCourse.bind(null, courseId)}
             label="Delete course"

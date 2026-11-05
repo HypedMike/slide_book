@@ -28,8 +28,12 @@ export function CourseCard({ course }: { course: CourseSummary }) {
         {course.description && <p className="line-clamp-2 text-sm text-muted">{course.description}</p>}
       </div>
       <div className="flex flex-wrap gap-2 text-[13px]">
-        <span className="rounded-full bg-raised px-2.5 py-1 text-soft">{plural(progress.flashcardsTotal, "flashcard")}</span>
-        <span className="rounded-full bg-raised px-2.5 py-1 text-soft">{plural(progress.exercisesTotal, "exercise")}</span>
+        <span className="rounded-full bg-raised px-2.5 py-1 text-soft">
+          {plural(progress.flashcardsTotal, "flashcard")}
+        </span>
+        <span className="rounded-full bg-raised px-2.5 py-1 text-soft">
+          {plural(progress.exercisesTotal, "exercise")}
+        </span>
       </div>
       <ProgressBar value={overall.value} max={overall.max} label={`${course.title} progress`} size="xs" />
     </Link>

@@ -20,10 +20,10 @@ function read(key: string): string | undefined {
 }
 
 function write(key: string, value: string): void {
-  db().run(
-    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    [key, value],
-  );
+  db().run("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [
+    key,
+    value,
+  ]);
 }
 
 /** Saved AI settings; falls back to the AI_PROVIDER env var, then the default provider. */
@@ -31,11 +31,7 @@ export function getAiSettings(): AiSettings {
   const saved = read("ai.provider");
   const envProvider = process.env.AI_PROVIDER;
   const provider =
-    saved && isAiProvider(saved)
-      ? saved
-      : envProvider && isAiProvider(envProvider)
-        ? envProvider
-        : DEFAULT_AI_PROVIDER;
+    saved && isAiProvider(saved) ? saved : envProvider && isAiProvider(envProvider) ? envProvider : DEFAULT_AI_PROVIDER;
   return { provider, model: read("ai.model") ?? "" };
 }
 

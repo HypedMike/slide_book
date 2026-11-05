@@ -1,9 +1,10 @@
 import "server-only";
 import { AnthropicApiAi, ANTHROPIC_DEFAULT_MODEL } from "./anthropic-api-ai";
 import { ClaudeCodeAi } from "./claude-code-ai";
+import { GeminiApiAi, GEMINI_DEFAULT_MODEL } from "./gemini-api-ai";
 import type { AiProvider } from "./types";
 
-export type { AiProvider, GenerateOptions } from "./types";
+export type { AiProvider, AiResult, AiUsage, GenerateOptions } from "./types";
 
 export interface AiProviderInfo {
   id: string;
@@ -31,7 +32,8 @@ const registry: Registration[] = [
     id: "claude-code",
     label: "Claude Code CLI",
     description: "Runs the local `claude` CLI in print mode. Uses your Claude Code login; no API key needed.",
-    create: (model) => new ClaudeCodeAi({ command: process.env.CLAUDE_CLI_PATH, model: model ?? process.env.CLAUDE_MODEL }),
+    create: (model) =>
+      new ClaudeCodeAi({ command: process.env.CLAUDE_CLI_PATH, model: model ?? process.env.CLAUDE_MODEL }),
   },
   {
     id: "anthropic-api",
@@ -41,12 +43,27 @@ const registry: Registration[] = [
     requiresEnv: "ANTHROPIC_API_KEY",
     create: (model) => new AnthropicApiAi({ model }),
   },
+  {
+    id: "gemini-api",
+    label: "Gemini API",
+    description: "Calls the Google Gemini API through the official SDK. Requires GEMINI_API_KEY on the server.",
+    defaultModel: GEMINI_DEFAULT_MODEL,
+    requiresEnv: "GEMINI_API_KEY",
+    create: (model) => new GeminiApiAi({ model }),
+  },
 ];
 
 export const DEFAULT_AI_PROVIDER = "claude-code";
 
 /** Model ids offered as suggestions in Settings (any model id/alias can still be typed). */
-export const SUGGESTED_AI_MODELS = ["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
+export const SUGGESTED_AI_MODELS = [
+  "claude-fable-5-1",
+  "claude-opus-5-5",
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+];
 
 /**
  * Model used when none is chosen in Settings: the AI_MODEL env var, else the
@@ -80,9 +97,7 @@ export function isAiProvider(id: string): boolean {
 export function createAi(selection: AiSelection): AiProvider {
   const reg = registry.find((p) => p.id === selection.provider);
   if (!reg) {
-    throw new Error(
-      `Unknown AI provider "${selection.provider}". Available: ${registry.map((p) => p.id).join(", ")}`,
-    );
+    throw new Error(`Unknown AI provider "${selection.provider}". Available: ${registry.map((p) => p.id).join(", ")}`);
   }
   // Precedence: Settings model > AI_MODEL env > provider-specific default.
   return reg.create(selection.model?.trim() || process.env.AI_MODEL?.trim() || undefined);

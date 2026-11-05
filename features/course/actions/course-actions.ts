@@ -21,6 +21,11 @@ export async function updateCourse(courseId: string, formData: FormData): Promis
   revalidatePath("/", "layout");
 }
 
+export async function updateCourseSettings(courseId: string, formData: FormData): Promise<void> {
+  repo.updateCourseSettings(courseId, text(formData, "university"), text(formData, "courseName"));
+  revalidatePath("/", "layout");
+}
+
 export async function deleteCourse(courseId: string): Promise<void> {
   await repo.deleteCourse(courseId);
   revalidatePath("/", "layout");

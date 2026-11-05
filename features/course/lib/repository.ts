@@ -7,7 +7,6 @@ import type {
   ContinueTarget,
   CourseSummary,
   Exercise,
-  ExplanationSection,
   Flashcard,
   FlashcardStatus,
   Lesson,
@@ -29,6 +28,8 @@ const toCourse = (r: Row): Course => ({
   id: r.id as string,
   title: r.title as string,
   description: r.description as string,
+  university: r.university as string,
+  courseName: r.course_name as string,
   createdAt: r.created_at as string,
 });
 const toLesson = (r: Row): Lesson => ({
@@ -110,6 +111,10 @@ export function createCourse(title: string, description: string): string {
 
 export function updateCourse(courseId: string, title: string, description: string): void {
   db().run("UPDATE courses SET title = ?, description = ? WHERE id = ?", [title, description, courseId]);
+}
+
+export function updateCourseSettings(courseId: string, university: string, courseName: string): void {
+  db().run("UPDATE courses SET university = ?, course_name = ? WHERE id = ?", [university, courseName, courseId]);
 }
 
 export async function deleteCourse(courseId: string): Promise<void> {
@@ -204,17 +209,19 @@ export function createResource(
   r: Pick<Resource, "lessonId" | "kind" | "title" | "content" | "url" | "filePath">,
 ): string {
   const resourceId = id();
-  db().run(
-    "INSERT INTO resources (id, lesson_id, kind, title, content, url, file_path) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    [resourceId, r.lessonId, r.kind, r.title, r.content, r.url, r.filePath],
-  );
+  db().run("INSERT INTO resources (id, lesson_id, kind, title, content, url, file_path) VALUES (?, ?, ?, ?, ?, ?, ?)", [
+    resourceId,
+    r.lessonId,
+    r.kind,
+    r.title,
+    r.content,
+    r.url,
+    r.filePath,
+  ]);
   return resourceId;
 }
 
-export function updateResource(
-  resourceId: string,
-  r: Pick<Resource, "title" | "content" | "url">,
-): void {
+export function updateResource(resourceId: string, r: Pick<Resource, "title" | "content" | "url">): void {
   db().run("UPDATE resources SET title = ?, content = ?, url = ? WHERE id = ?", [
     r.title,
     r.content,
@@ -251,9 +258,7 @@ const toExercise = (r: Row): Exercise => ({
 });
 
 export function listFlashcards(lessonId: string): Flashcard[] {
-  return db()
-    .all<Row>("SELECT * FROM flashcards WHERE lesson_id = ? ORDER BY position", [lessonId])
-    .map(toFlashcard);
+  return db().all<Row>("SELECT * FROM flashcards WHERE lesson_id = ? ORDER BY position", [lessonId]).map(toFlashcard);
 }
 
 /** Flashcards to study now: new ones first, then due ones, in lesson order. */
@@ -278,16 +283,15 @@ export function rateFlashcard(flashcardId: string, rating: Rating): void {
       flashcardId,
     ]);
     if (r.changes === 0) throw new Error("Flashcard not found");
-    d.run("UPDATE lessons SET studied_at = datetime('now') WHERE id = (SELECT lesson_id FROM flashcards WHERE id = ?)", [
-      flashcardId,
-    ]);
+    d.run(
+      "UPDATE lessons SET studied_at = datetime('now') WHERE id = (SELECT lesson_id FROM flashcards WHERE id = ?)",
+      [flashcardId],
+    );
   });
 }
 
 export function listExercises(lessonId: string): Exercise[] {
-  return db()
-    .all<Row>("SELECT * FROM exercises WHERE lesson_id = ? ORDER BY position", [lessonId])
-    .map(toExercise);
+  return db().all<Row>("SELECT * FROM exercises WHERE lesson_id = ? ORDER BY position", [lessonId]).map(toExercise);
 }
 
 export function getExercise(exerciseId: string): Exercise | undefined {
@@ -299,13 +303,15 @@ export function markExerciseCompleted(exerciseId: string): void {
   db().run("UPDATE exercises SET completed = 1 WHERE id = ?", [exerciseId]);
 }
 
-export function getExplanation(lessonId: string): ExplanationSection[] {
+/** The lesson's interactive explanation page ("" if none; older section-based explanations are ignored). */
+export function getExplanation(lessonId: string): string {
   const r = db().get<{ sections: string }>("SELECT sections FROM explanations WHERE lesson_id = ?", [lessonId]);
-  if (!r) return [];
+  if (!r) return "";
   try {
-    return JSON.parse(r.sections) as ExplanationSection[];
+    const parsed: unknown = JSON.parse(r.sections);
+    return typeof parsed === "string" ? parsed : "";
   } catch {
-    return [];
+    return "";
   }
 }
 

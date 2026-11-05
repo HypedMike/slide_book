@@ -6,11 +6,13 @@ import * as repo from "../lib/repository";
 
 export type GenerateResult = { ok: true } | { ok: false; error: string };
 
-export async function generateLessonStudyMaterial(lessonId: string): Promise<GenerateResult> {
+export async function generateLessonStudyMaterial(lessonId: string, runId: string): Promise<GenerateResult> {
   try {
     const lesson = repo.getLesson(lessonId);
     if (!lesson) return { ok: false, error: "Lesson not found" };
-    const { material, errors } = await generateStudyMaterial(lesson, repo.listResources(lessonId));
+    const course = repo.getCourse(lesson.courseId);
+    if (!course) return { ok: false, error: "Course not found" };
+    const { material, errors } = await generateStudyMaterial(lesson, course, repo.listResources(lessonId), runId);
     if (Object.keys(material).length > 0) {
       repo.replaceStudyMaterial(lessonId, material);
       revalidatePath("/", "layout");

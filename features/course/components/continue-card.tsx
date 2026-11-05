@@ -27,7 +27,11 @@ export function ContinueCard({ target }: { target: ContinueTarget }) {
                 {progress.flashcardsReviewed} / {progress.flashcardsTotal}
               </span>
             </div>
-            <ProgressBar value={progress.flashcardsReviewed} max={progress.flashcardsTotal} label="Flashcards reviewed" />
+            <ProgressBar
+              value={progress.flashcardsReviewed}
+              max={progress.flashcardsTotal}
+              label="Flashcards reviewed"
+            />
           </div>
           <div className="flex flex-col gap-2">
             <div className="flex justify-between text-sm">
@@ -48,14 +52,27 @@ export function ContinueCard({ target }: { target: ContinueTarget }) {
           {nextExercise !== null && (
             <Link href={`${base}/exercises?n=${nextExercise}`} className={buttonClass("primary", "lg")}>
               Continue exercise {nextExercise}
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M5 12h14" />
                 <path d="m13 6 6 6-6 6" />
               </svg>
             </Link>
           )}
           {progress.flashcardsDue > 0 && (
-            <Link href={`${base}/flashcards`} className={buttonClass(nextExercise === null ? "primary" : "secondary", "lg")}>
+            <Link
+              href={`${base}/flashcards`}
+              className={buttonClass(nextExercise === null ? "primary" : "secondary", "lg")}
+            >
               Review {plural(progress.flashcardsDue, "flashcard")}
             </Link>
           )}

@@ -94,7 +94,11 @@ export function FlashcardReviewer({
             {flipped ? (
               <div className="flex flex-col gap-3">
                 <p className="text-center text-sm text-muted">How well did you know it?</p>
-                <div role="group" aria-label="Rate your recall" className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))]">
+                <div
+                  role="group"
+                  aria-label="Rate your recall"
+                  className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))]"
+                >
                   {RATINGS.map((r) => (
                     <button
                       key={r.id}
@@ -117,7 +121,11 @@ export function FlashcardReviewer({
                 Show answer
               </button>
             )}
-            {error && <p role="alert" className="text-center text-sm text-red-300">{error}</p>}
+            {error && (
+              <p role="alert" className="text-center text-sm text-red-300">
+                {error}
+              </p>
+            )}
           </>
         )}
       </main>

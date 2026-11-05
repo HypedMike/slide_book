@@ -87,7 +87,11 @@ export function ExercisePractice({
             </Link>
             <span className="text-[13px] text-muted">Graded against your lesson&apos;s resources</span>
           </div>
-          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-red-300">
+              {error}
+            </p>
+          )}
         </section>
       </main>
 
@@ -124,7 +128,10 @@ export function ExercisePractice({
               <Button variant="secondary" size="lg" onClick={() => setResult(null)}>
                 Try again
               </Button>
-              <Link href={nextHref} className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-fg px-[18px] text-sm font-semibold text-canvas no-underline hover:brightness-90">
+              <Link
+                href={nextHref}
+                className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-fg px-[18px] text-sm font-semibold text-canvas no-underline hover:brightness-90"
+              >
                 {nextLabel}
               </Link>
             </div>
@@ -132,7 +139,10 @@ export function ExercisePractice({
         ) : (
           <section className="flex flex-col gap-2 rounded-2xl border border-dashed border-line-strong px-6 py-7 text-muted">
             <span className="font-display text-lg font-semibold text-fg">Feedback appears here</span>
-            <span>Write your answer, then check it. You&apos;ll see what&apos;s right, what&apos;s missing, and where in the resources to look.</span>
+            <span>
+              Write your answer, then check it. You&apos;ll see what&apos;s right, what&apos;s missing, and where in the
+              resources to look.
+            </span>
           </section>
         )}
       </aside>

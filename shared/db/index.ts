@@ -23,9 +23,7 @@ export function getDb(): Database {
   const name = process.env.DB_PROVIDER ?? "sqlite";
   const factory = providers[name];
   if (!factory) {
-    throw new Error(
-      `Unknown DB_PROVIDER "${name}". Available: ${Object.keys(providers).join(", ")}`,
-    );
+    throw new Error(`Unknown DB_PROVIDER "${name}". Available: ${Object.keys(providers).join(", ")}`);
   }
   return (globalForDb.__db = factory());
 }

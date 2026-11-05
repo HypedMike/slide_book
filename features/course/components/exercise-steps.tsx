@@ -2,7 +2,15 @@ import Link from "next/link";
 import type { Exercise } from "../types";
 
 /** Row of progress pills, one per exercise, linking to each exercise. */
-export function ExerciseSteps({ exercises, current, basePath }: { exercises: Exercise[]; current: number; basePath: string }) {
+export function ExerciseSteps({
+  exercises,
+  current,
+  basePath,
+}: {
+  exercises: Exercise[];
+  current: number;
+  basePath: string;
+}) {
   const done = exercises.filter((e) => e.completed).length;
   return (
     <div className="flex flex-[1_1_260px] items-center justify-end gap-2.5">

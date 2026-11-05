@@ -50,7 +50,9 @@ export function Dialog({
           }}
         >
           <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-lg font-semibold">{title ?? (typeof trigger === "string" ? trigger : "")}</h2>
+            <h2 className="font-display text-lg font-semibold">
+              {title ?? (typeof trigger === "string" ? trigger : "")}
+            </h2>
             <Button type="button" variant="ghost" size="sm" onClick={() => ref.current?.close()}>
               Close
             </Button>

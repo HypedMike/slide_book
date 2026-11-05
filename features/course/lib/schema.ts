@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS explanations (
 
 /** Columns added after the first release: [table, column, definition]. */
 const COLUMNS: [string, string, string][] = [
+  ["courses", "university", "TEXT NOT NULL DEFAULT ''"],
+  ["courses", "course_name", "TEXT NOT NULL DEFAULT ''"],
   ["lessons", "studied_at", "TEXT"],
   ["flashcards", "source", "TEXT NOT NULL DEFAULT ''"],
   ["flashcards", "status", "TEXT NOT NULL DEFAULT 'new'"],

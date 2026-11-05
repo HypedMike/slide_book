@@ -55,9 +55,13 @@ export async function LessonView({
   return (
     <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-7 px-6 pb-20 pt-8">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted">
-        <Link href="/" className="text-muted no-underline hover:text-fg">Courses</Link>
+        <Link href="/" className="text-muted no-underline hover:text-fg">
+          Courses
+        </Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/courses/${courseId}`} className="text-muted no-underline hover:text-fg">{course.title}</Link>
+        <Link href={`/courses/${courseId}`} className="text-muted no-underline hover:text-fg">
+          {course.title}
+        </Link>
         <span aria-hidden="true">/</span>
         <span className="text-fg">{lesson.title}</span>
       </nav>
@@ -104,7 +108,17 @@ export async function LessonView({
             triggerClassName="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-dashed border-line-strong bg-transparent px-3.5 py-5 text-[13px] text-muted hover:bg-sunken"
             trigger={
               <>
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M12 16V4" />
                   <path d="m6 10 6-6 6 6" />
                   <path d="M4 20h16" />
@@ -121,7 +135,7 @@ export async function LessonView({
         <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-6">
           <LessonTabs basePath={base} active={tab} counts={{ cards: flashcards.length, ex: exercises.length }} />
           {tab === "explain" && (
-            <ExplanationPanel sections={explanation} practiceHref={practiceHref} hasExercises={exercises.length > 0} />
+            <ExplanationPanel html={explanation} practiceHref={practiceHref} hasExercises={exercises.length > 0} />
           )}
           {tab === "cards" && (
             <FlashcardGrid flashcards={flashcards} progress={progress} reviewHref={`${base}/flashcards`} />
