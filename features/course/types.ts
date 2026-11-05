@@ -9,8 +9,23 @@ export interface Course {
   createdAt: string;
 }
 
+/** Aggregated study progress over flashcards and exercises. */
+export interface Progress {
+  flashcardsTotal: number;
+  /** Flashcards that have been rated at least once. */
+  flashcardsReviewed: number;
+  /** Flashcards waiting for review right now (new or due). */
+  flashcardsDue: number;
+  exercisesTotal: number;
+  exercisesCompleted: number;
+}
+
 export interface CourseSummary extends Course {
   lessonCount: number;
+  resourceCount: number;
+  progress: Progress;
+  /** UTC `YYYY-MM-DD HH:MM:SS` of the last study activity, if any. */
+  lastStudiedAt: string | null;
 }
 
 export interface Lesson {
@@ -19,6 +34,11 @@ export interface Lesson {
   title: string;
   description: string;
   createdAt: string;
+}
+
+export interface LessonSummary extends Lesson {
+  resourceCount: number;
+  progress: Progress;
 }
 
 export interface Resource {
@@ -35,12 +55,19 @@ export interface Resource {
   createdAt: string;
 }
 
+export type FlashcardStatus = "new" | "learning" | "known";
+
 export interface Flashcard {
   id: string;
   lessonId: string;
   front: string;
   back: string;
+  /** Where in the resources this card comes from, e.g. "Slides · slide 5". */
+  source: string;
+  status: FlashcardStatus;
 }
+
+export type Rating = "again" | "hard" | "good" | "easy";
 
 export interface Exercise {
   id: string;
@@ -48,11 +75,34 @@ export interface Exercise {
   question: string;
   answer: string;
   hint: string;
+  /** Optional self-contained HTML (inline CSS, no scripts) illustrating the question, e.g. a code snippet. */
+  visual: string;
+  source: string;
+  completed: boolean;
+}
+
+export interface ExplanationSection {
+  heading: string;
+  body: string;
+  /** Optional code / formula block shown under the body. */
+  code: string;
+  /** Resource citations, e.g. "Function Languages · slides 3–4". */
+  sources: string[];
 }
 
 export interface StudyMaterial {
-  flashcards: Pick<Flashcard, "front" | "back">[];
-  exercises: Pick<Exercise, "question" | "answer" | "hint">[];
+  explanation: ExplanationSection[];
+  flashcards: Pick<Flashcard, "front" | "back" | "source">[];
+  exercises: Pick<Exercise, "question" | "answer" | "hint" | "visual" | "source">[];
+}
+
+export interface ContinueTarget {
+  course: Course;
+  lesson: Lesson;
+  resources: Resource[];
+  progress: Progress;
+  /** 1-based number of the first unfinished exercise, if any. */
+  nextExercise: number | null;
 }
 
 export type AnswerVerdict = "correct" | "partial" | "incorrect";

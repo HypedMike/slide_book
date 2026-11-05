@@ -40,13 +40,32 @@ CREATE TABLE IF NOT EXISTS exercises (
   hint TEXT NOT NULL DEFAULT '',
   position INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS explanations (
+  lesson_id TEXT PRIMARY KEY REFERENCES lessons(id) ON DELETE CASCADE,
+  sections TEXT NOT NULL
+);
 `;
+
+/** Columns added after the first release: [table, column, definition]. */
+const COLUMNS: [string, string, string][] = [
+  ["lessons", "studied_at", "TEXT"],
+  ["flashcards", "source", "TEXT NOT NULL DEFAULT ''"],
+  ["flashcards", "status", "TEXT NOT NULL DEFAULT 'new'"],
+  ["flashcards", "due_at", "TEXT"],
+  ["exercises", "source", "TEXT NOT NULL DEFAULT ''"],
+  ["exercises", "visual", "TEXT NOT NULL DEFAULT ''"],
+  ["exercises", "completed", "INTEGER NOT NULL DEFAULT 0"],
+];
 
 const migrated = new WeakSet<Database>();
 
 export function ensureCourseSchema(db: Database): Database {
   if (!migrated.has(db)) {
     db.exec(SCHEMA);
+    for (const [table, column, definition] of COLUMNS) {
+      const exists = db.all<{ name: string }>(`PRAGMA table_info(${table})`).some((c) => c.name === column);
+      if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
     migrated.add(db);
   }
   return db;

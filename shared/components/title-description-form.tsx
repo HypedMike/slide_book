@@ -14,10 +14,18 @@ export function TitleDescriptionForm({
 }) {
   return (
     <form action={action} className="flex flex-col gap-3">
-      <input name="title" required placeholder="Title" defaultValue={defaultTitle} className={inputClass} />
+      <input
+        name="title"
+        required
+        aria-label="Title"
+        placeholder="Title"
+        defaultValue={defaultTitle}
+        className={inputClass}
+      />
       <textarea
         name="description"
         rows={2}
+        aria-label="Description"
         placeholder="Description (optional)"
         defaultValue={defaultDescription}
         className={inputClass}

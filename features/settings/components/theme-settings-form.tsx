@@ -20,7 +20,7 @@ export function ThemeSettingsForm({ settings }: { settings: ThemeSettings }) {
               />
               <span
                 style={{ backgroundColor: c.value }}
-                className="size-9 rounded-full ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2"
+                className="size-9 rounded-full ring-offset-2 ring-offset-surface peer-checked:ring-2 peer-checked:ring-fg peer-focus-visible:ring-2"
               />
               {c.label}
             </label>

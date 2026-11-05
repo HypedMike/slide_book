@@ -10,38 +10,48 @@ import { Button } from "./button";
 export function Dialog({
   trigger,
   title,
+  triggerClassName,
   children,
 }: {
-  /** Label of the button that opens the dialog. */
-  trigger: string;
-  /** Dialog heading; defaults to the trigger label. */
+  /** Content of the button that opens the dialog. */
+  trigger: ReactNode;
+  /** Dialog heading; required when `trigger` is not a plain string. */
   title?: string;
+  /** Replaces the default secondary-button styling of the trigger. */
+  triggerClassName?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const open = () => ref.current?.showModal();
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={() => ref.current?.showModal()}>
-        {trigger}
-      </Button>
+      {triggerClassName ? (
+        <button type="button" onClick={open} className={triggerClassName}>
+          {trigger}
+        </button>
+      ) : (
+        <Button type="button" variant="secondary" onClick={open}>
+          {trigger}
+        </Button>
+      )}
       <dialog
         ref={ref}
         onClick={(e) => {
           if (e.target === ref.current) ref.current?.close();
         }}
-        className="m-auto w-full max-w-lg rounded-lg border border-zinc-200 bg-white p-0 text-zinc-900 backdrop:bg-black/50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
+        className="m-auto w-full max-w-lg rounded-2xl border border-line bg-surface p-0 text-fg backdrop:bg-black/70"
       >
         <div
-          className="flex flex-col gap-4 p-5"
+          className="flex flex-col gap-4 p-6"
           onSubmit={(e) => {
             // A child may cancel the submit (e.g. declined confirmation).
             if (!e.defaultPrevented) ref.current?.close();
           }}
         >
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-base font-semibold">{title ?? trigger}</h2>
-            <Button type="button" variant="secondary" onClick={() => ref.current?.close()}>
+            <h2 className="font-display text-lg font-semibold">{title ?? (typeof trigger === "string" ? trigger : "")}</h2>
+            <Button type="button" variant="ghost" size="sm" onClick={() => ref.current?.close()}>
               Close
             </Button>
           </div>

@@ -16,14 +16,14 @@ export function AiSettingsForm() {
         {providers.map((p) => (
           <label
             key={p.id}
-            className="flex cursor-pointer items-start gap-3 rounded-md border border-zinc-300 p-3 has-[:checked]:border-primary dark:border-zinc-600"
+            className="flex cursor-pointer items-start gap-3 rounded-md border border-line-strong p-3 has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
           >
             <input type="radio" name="provider" value={p.id} defaultChecked={p.id === settings.provider} className="mt-1 accent-primary" />
             <span className="flex flex-col gap-0.5">
               <span className="text-sm font-medium">{p.label}</span>
-              <span className="text-sm text-zinc-500">{p.description}</span>
+              <span className="text-sm text-muted">{p.description}</span>
               {!p.configured && (
-                <span className="text-xs text-amber-600">{p.requiresEnv} is not set on the server.</span>
+                <span className="text-xs text-primary">{p.requiresEnv} is not set on the server.</span>
               )}
             </span>
           </label>
@@ -46,7 +46,7 @@ export function AiSettingsForm() {
             <option key={m} value={m} />
           ))}
         </datalist>
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-muted">
           Empty uses the AI_MODEL env var, then the provider default.
         </span>
       </label>

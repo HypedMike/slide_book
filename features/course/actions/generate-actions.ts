@@ -10,9 +10,16 @@ export async function generateLessonStudyMaterial(lessonId: string): Promise<Gen
   try {
     const lesson = repo.getLesson(lessonId);
     if (!lesson) return { ok: false, error: "Lesson not found" };
-    const material = await generateStudyMaterial(lesson, repo.listResources(lessonId));
-    repo.replaceStudyMaterial(lessonId, material);
-    revalidatePath("/", "layout");
+    const { material, errors } = await generateStudyMaterial(lesson, repo.listResources(lessonId));
+    if (Object.keys(material).length > 0) {
+      repo.replaceStudyMaterial(lessonId, material);
+      revalidatePath("/", "layout");
+    }
+    if (errors.length > 0) {
+      const saved = Object.keys(material);
+      const note = saved.length > 0 ? ` Saved: ${saved.join(", ")}. Existing material for the rest was kept.` : "";
+      return { ok: false, error: `Could not generate ${errors.join("; ")}.${note}` };
+    }
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Generation failed" };

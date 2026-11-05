@@ -11,7 +11,10 @@ export async function checkExerciseAnswer(exerciseId: string, answer: string): P
     const exercise = repo.getExercise(exerciseId);
     const lesson = exercise && repo.getLesson(exercise.lessonId);
     if (!exercise || !lesson) return { ok: false, error: "Exercise not found" };
-    return { ok: true, feedback: await checkAnswer(lesson, exercise, answer) };
+    const feedback = await checkAnswer(lesson, exercise, answer);
+    if (feedback.verdict === "correct") repo.markExerciseCompleted(exercise.id);
+    repo.touchLesson(lesson.id);
+    return { ok: true, feedback };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not check the answer" };
   }

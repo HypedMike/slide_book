@@ -9,10 +9,10 @@ export function GenerateButton({ lessonId, hasExisting }: { lessonId: string; ha
   const [error, setError] = useState("");
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col items-end gap-2">
       <Button
+        variant={hasExisting ? "secondary" : "primary"}
         disabled={pending}
-        className="self-start"
         onClick={() =>
           start(async () => {
             setError("");
@@ -21,9 +21,13 @@ export function GenerateButton({ lessonId, hasExisting }: { lessonId: string; ha
           })
         }
       >
-        {pending ? "Generating… (can take a minute)" : hasExisting ? "Regenerate flashcards & exercises" : "Generate flashcards & exercises"}
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+        {pending ? "Generating… (can take a minute)" : hasExisting ? "Regenerate" : "Generate study material"}
       </Button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="max-w-sm text-right text-sm text-red-300">{error}</p>}
     </div>
   );
 }
