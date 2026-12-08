@@ -1,0 +1,104 @@
+:root {
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+header,
+.file,
+.options,
+.result > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+header {
+  justify-content: space-between;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  padding: 5px 10px;
+}
+
+.file span {
+  overflow-wrap: anywhere;
+  opacity: 0.7;
+}
+
+.options {
+  align-items: end;
+}
+
+.options label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.options input:not([type="checkbox"]) {
+  width: 120px;
+}
+
+.options label.check {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 6px;
+}
+
+.notice {
+  border: 1px solid;
+  border-radius: 6px;
+  padding: 0 12px 12px;
+}
+
+.error {
+  max-height: 30vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: #d33;
+  margin: 0;
+}
+
+.result {
+  flex: 1;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+textarea {
+  flex: 1;
+  resize: none;
+  font-family: ui-monospace, monospace;
+  padding: 8px;
+}
