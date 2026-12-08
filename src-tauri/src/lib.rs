@@ -42,9 +42,12 @@ fn program(name: &str) -> PathBuf {
 /// Runs a program off the UI thread and returns its stdout, or stderr on failure.
 async fn run_program(name: &'static str, args: Vec<String>) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let output = Command::new(program(name))
-            .args(args)
-            .env("PATH", search_path())
+        let mut command = Command::new(program(name));
+        command.args(args).env("PATH", search_path());
+        // Don't flash a console window for each command (CREATE_NO_WINDOW).
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+        let output = command
             .output()
             .map_err(|e| format!("Could not run {name}: {e}"))?;
         if output.status.success() {
