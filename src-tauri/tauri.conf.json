@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.michelesaladino.slide-book",
   "build": {
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "node scripts/prepare-lit.mjs && pnpm dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm build",
+    "beforeBuildCommand": "node scripts/prepare-lit.mjs && pnpm build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -30,6 +30,15 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "externalBin": [
+      "binaries/slide-book-lit"
+    ],
+    "resources": {
+      "resources/lit/": "lit/"
+    },
+    "macOS": {
+      "hardenedRuntime": false
+    }
   }
 }

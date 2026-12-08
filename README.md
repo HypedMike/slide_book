@@ -19,13 +19,7 @@ A desktop app that turns documents into Markdown, plain text or JSON, using [Lit
 
 Get the installer for your system from the [latest release](https://github.com/HypedMike/slide_book/releases/latest). The installers are not signed with a developer certificate, so macOS and Windows will warn you when you first open the app.
 
-The app also needs LiteParse's `lit` command, which is not included:
-
-```sh
-cargo install liteparse
-```
-
-Building it requires [Rust](https://rustup.rs), [CMake](https://cmake.org) and a C++ compiler. The app also offers to run this command if `lit` is missing. Office documents and some image formats may also need LibreOffice or ImageMagick.
+LiteParse is included, so there is nothing else to install. OCR in English (`eng`) and Italian (`ita`) works offline; for another language, its data is downloaded the first time you use it. Office documents and some image formats may also need LibreOffice or ImageMagick.
 
 ## Development
 
@@ -33,17 +27,19 @@ You need Rust, Node.js, [pnpm](https://pnpm.io), CMake, a C++ compiler and the [
 
 ```sh
 cmake -B build                            # configure, once
-cmake --build build --target liteparse    # install the lit command
 cmake --build build --target dev          # run in development mode
 cmake --build build                       # build the app
 ```
 
 The built app is in `src-tauri/target/release/bundle/`.
 
+Before `dev` and `build`, `scripts/prepare-lit.mjs` compiles `lit` and collects PDFium and the OCR data to ship with the app. The first run takes several minutes. To update LiteParse or change the offline languages, edit the constants at the top of that script.
+
 | Path         | Contents                           |
 | ------------ | ---------------------------------- |
 | `src/`       | App interface (React)              |
 | `src-tauri/` | Rust backend that runs `lit`       |
+| `scripts/`   | Prepares the bundled `lit`         |
 | `site/`      | Project page published on GitHub Pages |
 
 To work on the project page, run `pnpm site:dev`.

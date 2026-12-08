@@ -8,7 +8,7 @@ const EXTENSIONS = { text: "txt", markdown: "md", json: "json" };
 type Format = keyof typeof EXTENSIONS;
 
 function App() {
-  // undefined while checking, null when `lit` is not available
+  // undefined while checking, null when the bundled `lit` does not run
   const [version, setVersion] = useState<string | null>();
   const [file, setFile] = useState("");
   const [format, setFormat] = useState<Format>("markdown");
@@ -17,15 +17,16 @@ function App() {
   const [targetPages, setTargetPages] = useState("");
   const [password, setPassword] = useState("");
   const [result, setResult] = useState<{ text: string; format: Format }>();
-  const [busy, setBusy] = useState<"parse" | "install">();
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function checkVersion() {
-    setVersion(await invoke<string>("lit_version").catch(() => null));
-  }
-
   useEffect(() => {
-    checkVersion();
+    invoke<string>("lit_version")
+      .then(setVersion)
+      .catch((e) => {
+        setVersion(null);
+        setError(String(e));
+      });
     const unlisten = getCurrentWebview().onDragDropEvent(({ payload }) => {
       if (payload.type === "drop" && payload.paths[0]) setFile(payload.paths[0]);
     });
@@ -34,31 +35,20 @@ function App() {
     };
   }, []);
 
-  async function run(task: "parse" | "install", action: () => Promise<void>) {
-    setBusy(task);
+  async function parse() {
+    setBusy(true);
     setError("");
+    setResult(undefined);
     try {
-      await action();
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setBusy(undefined);
-    }
-  }
-
-  const install = () =>
-    run("install", async () => {
-      await invoke("install_liteparse");
-      await checkVersion();
-    });
-
-  const parse = () =>
-    run("parse", async () => {
-      setResult(undefined);
       const options = { file, format, ocr, ocrLanguage, targetPages, password };
       const text = await invoke<string>("parse_document", { options });
       setResult({ text, format });
-    });
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function chooseFile() {
     const path = await open({ multiple: false, directory: false });
@@ -85,15 +75,7 @@ function App() {
       </header>
 
       {version === null && (
-        <section className="notice">
-          <p>
-            The <code>lit</code> command was not found. Installing it needs Rust
-            and CMake, and takes a few minutes.
-          </p>
-          <button onClick={install} disabled={!!busy}>
-            {busy === "install" ? "Installing…" : "cargo install liteparse"}
-          </button>
-        </section>
+        <p>LiteParse could not start. Try reinstalling the app.</p>
       )}
 
       <form
@@ -152,11 +134,11 @@ function App() {
               value={ocrLanguage}
               onChange={(e) => setOcrLanguage(e.target.value)}
               disabled={!ocr}
-              placeholder="eng, ita…"
+              placeholder="eng, ita, eng+ita"
             />
           </label>
-          <button type="submit" disabled={!file || !version || !!busy}>
-            {busy === "parse" ? "Parsing…" : "Parse"}
+          <button type="submit" disabled={!file || !version || busy}>
+            {busy ? "Parsing…" : "Parse"}
           </button>
         </div>
       </form>

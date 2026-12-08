@@ -1,0 +1,12 @@
+Slide Book ships the following third-party software and data.
+
+LiteParse (the slide-book-lit program)  Apache License 2.0
+  https://github.com/run-llama/liteparse
+Tesseract OCR (compiled into it)        Apache License 2.0
+  https://github.com/tesseract-ocr/tesseract
+Leptonica (compiled into it)            BSD 2-Clause
+  http://www.leptonica.org/about-the-license.html
+Tesseract language data (tessdata_best) Apache License 2.0
+  https://github.com/tesseract-ocr/tessdata_best
+PDFium                                  see pdfium.txt and the other files here
+  https://pdfium.googlesource.com/pdfium/
