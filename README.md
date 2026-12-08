@@ -44,6 +44,13 @@ Before `dev` and `build`, `scripts/prepare-lit.mjs` compiles `lit` and collects 
 
 To work on the project page, run `pnpm site:dev`.
 
+### Tests
+
+```sh
+pnpm test         # interface tests (Vitest)
+pnpm test:rust    # backend tests, including the bundled lit
+```
+
 ## Releasing
 
 1. Set `version` in `src-tauri/tauri.conf.json`, then commit and push.

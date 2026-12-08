@@ -1,6 +1,6 @@
-# Builds the desktop app for macOS, Windows and Linux.
+# Tests, then builds the desktop app for macOS.
 #
-# Push a tag such as v0.1.0 to attach the installers to a draft GitHub release.
+# Push a tag such as v0.2.0 to publish a GitHub release with the installers.
 # Run it manually to only get them as workflow artifacts.
 name: Release
 
@@ -13,7 +13,11 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   build:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
