@@ -19,8 +19,7 @@ const INSTALLERS = [
 const BUILD_STEPS = `git clone ${REPO}.git
 cd slide_book
 cmake -B build
-cmake --build build --target liteparse   # installs the lit command
-cmake --build build                      # builds the app`;
+cmake --build build`;
 
 export default function Page() {
   return (
@@ -60,10 +59,10 @@ export default function Page() {
           ))}
         </ul>
         <p>
-          The app also needs LiteParse's <code>lit</code> command, which is not
-          included. If it is missing, the app offers to install it; that
-          requires <a href="https://rustup.rs">Rust</a>,{" "}
-          <a href="https://cmake.org">CMake</a> and a C++ compiler.
+          LiteParse is included, so there is nothing else to install. OCR in
+          English and Italian works offline; data for other languages is
+          downloaded the first time you use them. Office documents and some
+          image formats may also need LibreOffice or ImageMagick.
         </p>
         <p>
           The installers are not signed with a developer certificate, so macOS
@@ -92,8 +91,6 @@ export default function Page() {
         </pre>
         <p>
           The finished app is in <code>src-tauri/target/release/bundle/</code>.
-          Office documents and some image formats may also need LibreOffice or
-          ImageMagick installed.
         </p>
       </main>
       <footer>
